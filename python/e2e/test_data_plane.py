@@ -320,7 +320,7 @@ def stream_rows(base_url: str, database: str) -> int:
 # output line, and TCP delivers a write that size as one segment on loopback as long as it stays
 # under the client's own socket read buffer, so the record's line and the stats trailer always
 # arrived as two whole chunks. Splitting starts to appear at 40,000 bytes, but unreliably - 2 of 5
-# repeated runs split there against this client's transport (`httpx`), 3 of 5 against the
+# repeated runs split there against this client's transport (`httpx2`), 3 of 5 against the
 # TypeScript client's (Node's `fetch`) - and the whole 40,000-65,000-byte band is non-deterministic
 # run to run, consistent with the boundary being the client's own socket read-buffer size (chunk
 # sizes cluster at 65536 bytes once a field is large enough to force several full buffers, matching
@@ -450,7 +450,7 @@ async def test_async_command_stream_also_streams_ndjson_from_a_real_server_for_a
 ) -> None:
     # The async twin of the sync test above - nearly free given `stream_rows` already does its
     # setup once and is reusable by both sync and async tests, and worth having since Task 3 shipped
-    # a real async transport (`httpx.AsyncClient.stream()`), not just a sync one, for exactly this
+    # a real async transport (`httpx2.AsyncClient.stream()`), not just a sync one, for exactly this
     # endpoint.
     async with AsyncArcadeDBServer(base_url=base_url, auth=basic_auth("root", ROOT_PASSWORD)) as srv:
         db = srv.db(database)

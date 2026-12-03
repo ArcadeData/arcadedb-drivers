@@ -1,13 +1,13 @@
 """An optional `http.client` transport for the synchronous client's JSON calls (issue #187).
 
 `ArcadeDBServer(transport="http.client")` sends `query`, `command` and the transaction calls
-(`begin`, `commit`, `rollback`) over persistent `http.client` connections instead of httpx. A call
-that goes through httpx, over this transport or not, is the same request and gets the same answer:
-what the transport hands back is parsed by the code the httpx path uses (`fast_envelope_from_bytes`,
+(`begin`, `commit`, `rollback`) over persistent `http.client` connections instead of httpx2. A call
+that goes through httpx2, over this transport or not, is the same request and gets the same answer:
+what the transport hands back is parsed by the code the httpx2 path uses (`fast_envelope_from_bytes`,
 then the generated `_build_response`, `unwrap` and `to_envelope`), so a non-2xx status, an `explain`
 result or an odd shape raise and return what they always did.
 
-What stays on httpx, always: `query_stream`/`command_stream`, `batch_load`/`batch_load_stream`, the
+What stays on httpx2, always: `query_stream`/`command_stream`, `batch_load`/`batch_load_stream`, the
 time-series, vector, dashboard, administration, session and running-work calls, `insert_session`
 (a WebSocket) and `.raw`. They share the server object but not its connections.
 
@@ -15,24 +15,24 @@ The module is deliberately small and has no state beyond the connections:
 
 - Connections. A call takes an idle connection (the most recently used one) or opens a new one, owns
   it until the answer is read, and puts it back. One thread therefore reuses one connection, and
-  threads sharing a client each get their own, the guarantee httpx's pool gives. About
-  `MAX_IDLE_CONNECTIONS` stay open between calls (httpx's default `max_keepalive_connections`): a
+  threads sharing a client each get their own, the guarantee httpx2's pool gives. About
+  `MAX_IDLE_CONNECTIONS` stay open between calls (httpx2's default `max_keepalive_connections`): a
   call checks the count when it puts its connection back without taking a lock, so calls that
   return at the same instant can leave a few more than that until they are used or closed.
   `close()` closes the idle ones and every connection still in use when it comes back.
-- Errors. An exception from the socket layer becomes the httpx exception httpx itself raises for the
+- Errors. An exception from the socket layer becomes the httpx2 exception httpx2 itself raises for the
   same failure (`ConnectError`, `ConnectTimeout`, `ReadTimeout`, `WriteTimeout`,
-  `RemoteProtocolError`, ...), so `except httpx.HTTPError` keeps working whichever transport is
+  `RemoteProtocolError`, ...), so `except httpx2.HTTPError` keeps working whichever transport is
   chosen. A connection that failed or timed out is closed, never reused: a late answer on it would
   be read as the answer to the next call.
-- Timeouts. `http.client` has one timeout per socket, where httpx has four phases. The connect
-  timeout applies to the TCP (and TLS) connect, and the read timeout of an `httpx.Timeout` to every
+- Timeouts. `http.client` has one timeout per socket, where httpx2 has four phases. The connect
+  timeout applies to the TCP (and TLS) connect, and the read timeout of an `httpx2.Timeout` to every
   later send and receive; the write and pool timeouts are not separate settings here. A per-call
-  timeout (`float`, `httpx.Timeout` or `None`) replaces the client's for that call.
-- Not carried over: proxies (`HTTP_PROXY` and friends, which httpx reads from the environment),
-  redirects (never followed, as with the httpx client the facade builds), HTTP/2 and httpx's
-  `event_hooks`. Calls that need them stay on httpx.
-- `Accept-Encoding: gzip, deflate` is sent, as httpx sends it, and a gzip or deflate body is decoded.
+  timeout (`float`, `httpx2.Timeout` or `None`) replaces the client's for that call.
+- Not carried over: proxies (`HTTP_PROXY` and friends, which httpx2 reads from the environment),
+  redirects (never followed, as with the httpx2 client the facade builds), HTTP/2 and httpx2's
+  `event_hooks`. Calls that need them stay on httpx2.
+- `Accept-Encoding: gzip, deflate` is sent, as httpx2 sends it, and a gzip or deflate body is decoded.
 """
 
 from __future__ import annotations
@@ -45,7 +45,7 @@ from collections.abc import Mapping
 from typing import Any, Literal
 from urllib.parse import quote, urlsplit
 
-import httpx
+import httpx2
 
 from ..facade.data import request_headers
 from .timeout import USE_CLIENT_DEFAULT, CallTimeout, UseClientDefault
@@ -54,10 +54,10 @@ from .timeout import USE_CLIENT_DEFAULT, CallTimeout, UseClientDefault
 TransportName = Literal["httpx", "http.client"]
 TRANSPORTS: tuple[TransportName, ...] = ("httpx", "http.client")
 
-#: Idle connections kept open between calls; the same number httpx keeps by default.
+#: Idle connections kept open between calls; the same number httpx2 keeps by default.
 MAX_IDLE_CONNECTIONS = 20
 
-# What httpx sends on its own, minus what http.client adds itself (`Host`, `Content-Length`). The
+# What httpx2 sends on its own, minus what http.client adds itself (`Host`, `Content-Length`). The
 # client's and the call's headers are laid over these.
 _BASE_HEADERS = {
     "Accept": "*/*",
@@ -77,19 +77,19 @@ _NOT_SET = object()
 
 
 def encode_json(body: Any) -> bytes:
-    """The request body for `json=body`, as httpx would encode it."""
+    """The request body for `json=body`, as httpx2 would encode it."""
     return _encode(body).encode("utf-8")
 
 
-def _split_timeout(timeout: float | httpx.Timeout | None) -> tuple[float | None, float | None]:
-    """`(connect, io)` socket timeouts for an httpx-style timeout; see the module docstring."""
-    if isinstance(timeout, httpx.Timeout):
+def _split_timeout(timeout: float | httpx2.Timeout | None) -> tuple[float | None, float | None]:
+    """`(connect, io)` socket timeouts for an httpx2-style timeout; see the module docstring."""
+    if isinstance(timeout, httpx2.Timeout):
         return timeout.connect, timeout.read
     return timeout, timeout
 
 
 def _merge_headers(base: Mapping[str, str], extra: Mapping[str, str]) -> dict[str, str]:
-    """`base` overlaid with `extra`, matching names case-insensitively as httpx does."""
+    """`base` overlaid with `extra`, matching names case-insensitively as httpx2 does."""
     replaced = {name.lower() for name in extra}
     merged = {name: value for name, value in base.items() if name.lower() not in replaced}
     merged.update(extra)
@@ -97,7 +97,7 @@ def _merge_headers(base: Mapping[str, str], extra: Mapping[str, str]) -> dict[st
 
 
 def _decode(content: bytes, encoding: str) -> bytes:
-    """Undoes the `Content-Encoding` chain httpx undoes (gzip, deflate); anything else is left as sent."""
+    """Undoes the `Content-Encoding` chain httpx2 undoes (gzip, deflate); anything else is left as sent."""
     try:
         for token in reversed([part.strip().lower() for part in encoding.split(",")]):
             if token in ("gzip", "x-gzip"):
@@ -108,7 +108,7 @@ def _decode(content: bytes, encoding: str) -> bytes:
                 except zlib.error:
                     content = zlib.decompress(content, -zlib.MAX_WBITS)
     except zlib.error as exc:
-        raise httpx.DecodingError(f"could not decode the {encoding!r} response body: {exc}") from exc
+        raise httpx2.DecodingError(f"could not decode the {encoding!r} response body: {exc}") from exc
     return content
 
 
@@ -122,15 +122,15 @@ class TransportResponse:
         self.content = content
         self.message = message
 
-    def as_httpx(self) -> httpx.Response:
-        """The same answer as an `httpx.Response`, for the generated parsers and `ArcadeDBError`.
+    def as_httpx(self) -> httpx2.Response:
+        """The same answer as an `httpx2.Response`, for the generated parsers and `ArcadeDBError`.
 
         Only the paths that are not the common one (an error, `explain`, a 204 with a header to read)
         call this; a plain row result never builds one. `Content-Encoding` is left out because the
         body is already decoded.
         """
         headers = [(name, value) for name, value in self.message.items() if name.lower() != "content-encoding"]
-        return httpx.Response(self.status, headers=headers, content=self.content)
+        return httpx2.Response(self.status, headers=headers, content=self.content)
 
 
 class _Slot:
@@ -217,7 +217,7 @@ class HttpClientTransport:
         *,
         base_url: str,
         headers: Mapping[str, str],
-        timeout: httpx.Timeout | None = None,
+        timeout: httpx2.Timeout | None = None,
         verify_ssl: bool = True,
     ) -> None:
         parts = urlsplit(base_url)
@@ -228,9 +228,9 @@ class HttpClientTransport:
         self._https = parts.scheme == "https"
         self._host = parts.hostname
         self._port = parts.port
-        #: The path of `base_url` without a trailing slash, put before every request path as httpx does.
+        #: The path of `base_url` without a trailing slash, put before every request path as httpx2 does.
         self.prefix = parts.path.rstrip("/")
-        self._context = httpx.create_ssl_context(verify=verify_ssl) if self._https else None
+        self._context = httpx2.create_ssl_context(verify=verify_ssl) if self._https else None
         self._connect_timeout, self._io_timeout = _split_timeout(timeout)
         self._headers = _merge_headers(_BASE_HEADERS, headers)
         # `deque.append` and `deque.pop` are atomic, so taking and returning a connection needs no lock.
@@ -244,14 +244,14 @@ class HttpClientTransport:
         return BoundTransport(self, session_id)
 
     def headers_for(self, per_request: Mapping[str, str]) -> dict[str, str]:
-        """The headers of a call: what httpx sends by default, the client's headers, then `per_request`."""
+        """The headers of a call: what httpx2 sends by default, the client's headers, then `per_request`."""
         return _merge_headers(self._headers, per_request)
 
     def call(self, operation: Any, client: Any, *args: Any, **kwargs: Any) -> Any:
         """Runs one generated operation over this transport and returns its generated `Response`.
 
         `operation` is a module under `_generated/api`: it builds the request (`_get_kwargs`) and parses
-        the answer (`_build_response`) exactly as its own `sync_detailed` does over httpx, so the
+        the answer (`_build_response`) exactly as its own `sync_detailed` does over httpx2, so the
         status, the parsed model and the headers are what that function would have returned.
         """
         request = operation._get_kwargs(*args, **kwargs)
@@ -284,7 +284,7 @@ class HttpClientTransport:
         """Sends one request over a persistent connection and reads the whole answer.
 
         `path` is absolute (the base URL's path included) and `headers` is the full header set from
-        `headers_for`. Raises the httpx exception for the failure (see the module docstring).
+        `headers_for`. Raises the httpx2 exception for the failure (see the module docstring).
 
         A connection that sat idle may have been closed by the server in the meantime. Such a call fails
         before the server's answer has started: the send fails with `BrokenPipeError` or
@@ -295,7 +295,7 @@ class HttpClientTransport:
         this very call, a failure after the status line and the headers were read (the body, a timeout)
         and a failure on the fresh connection. The retry sends the request again, so a server that
         received a statement on a reused connection and dropped it without answering has the statement
-        run twice; httpx would raise instead.
+        run twice; httpx2 would raise instead.
         """
         if self._closed:
             raise RuntimeError("Cannot send a request, as the client has been closed.")
@@ -320,7 +320,7 @@ class HttpClientTransport:
             try:
                 content = response.read()
             except TimeoutError as exc:
-                raise httpx.ReadTimeout(str(exc) or "timed out") from exc
+                raise httpx2.ReadTimeout(str(exc) or "timed out") from exc
             encoding = response.msg.get("Content-Encoding")
             if encoding:
                 content = _decode(content, encoding)
@@ -359,7 +359,7 @@ class HttpClientTransport:
         """Connects if needed, sends the request and reads the status line and headers.
 
         A stale-connection error propagates unchanged for `request` to retry; every other failure is
-        raised here as the httpx exception for the phase it happened in.
+        raised here as the httpx2 exception for the phase it happened in.
         """
         conn = slot.conn
         if conn.sock is None:
@@ -367,9 +367,9 @@ class HttpClientTransport:
             try:
                 conn.connect()
             except TimeoutError as exc:
-                raise httpx.ConnectTimeout(str(exc) or "timed out") from exc
+                raise httpx2.ConnectTimeout(str(exc) or "timed out") from exc
             except OSError as exc:
-                raise httpx.ConnectError(str(exc)) from exc
+                raise httpx2.ConnectError(str(exc)) from exc
             slot.io_timeout = _NOT_SET
         if slot.io_timeout != io_timeout:
             sock = conn.sock
@@ -381,29 +381,29 @@ class HttpClientTransport:
         except _STALE:
             raise
         except TimeoutError as exc:
-            raise httpx.WriteTimeout(str(exc) or "timed out") from exc
+            raise httpx2.WriteTimeout(str(exc) or "timed out") from exc
         except OSError as exc:
-            raise httpx.WriteError(str(exc)) from exc
+            raise httpx2.WriteError(str(exc)) from exc
         try:
             return conn.getresponse()
         except _STALE:
             raise
         except TimeoutError as exc:
-            raise httpx.ReadTimeout(str(exc) or "timed out") from exc
+            raise httpx2.ReadTimeout(str(exc) or "timed out") from exc
 
 
-def _as_httpx_error(exc: BaseException) -> httpx.HTTPError | None:
-    """The httpx exception for a socket-layer or protocol failure; `None` to let `exc` propagate as it is."""
-    if isinstance(exc, httpx.HTTPError):
+def _as_httpx_error(exc: BaseException) -> httpx2.HTTPError | None:
+    """The httpx2 exception for a socket-layer or protocol failure; `None` to let `exc` propagate as it is."""
+    if isinstance(exc, httpx2.HTTPError):
         return None
     if isinstance(exc, http.client.RemoteDisconnected):
-        return httpx.RemoteProtocolError("Server disconnected without sending a response.")
+        return httpx2.RemoteProtocolError("Server disconnected without sending a response.")
     if isinstance(exc, http.client.HTTPException):
-        return httpx.RemoteProtocolError(str(exc) or type(exc).__name__)
+        return httpx2.RemoteProtocolError(str(exc) or type(exc).__name__)
     if isinstance(exc, BrokenPipeError):
-        return httpx.WriteError(str(exc))
+        return httpx2.WriteError(str(exc))
     if isinstance(exc, TimeoutError):
-        return httpx.ReadTimeout(str(exc) or "timed out")
+        return httpx2.ReadTimeout(str(exc) or "timed out")
     if isinstance(exc, OSError):
-        return httpx.ReadError(str(exc))
+        return httpx2.ReadError(str(exc))
     return None

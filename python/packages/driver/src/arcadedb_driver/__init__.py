@@ -9,7 +9,7 @@ from functools import cached_property
 from types import TracebackType
 from typing import Any
 
-import httpx
+import httpx2
 
 from ._generated.api.auth import list_sessions, login, logout
 from ._generated.api.command import execute_command
@@ -169,7 +169,7 @@ class ArcadeDBDatabase:
         self._session_id = session_id
         self._request_headers = request_headers(session_id)
         self._urls = DataUrls()
-        # The server's `http.client` transport, or `None` for httpx (the default). `query`, `command`
+        # The server's `http.client` transport, or `None` for httpx2 (the default). `query`, `command`
         # and the transaction calls use it; every other call goes through `client` as always.
         self._transport = transport
         self._bound: BoundTransport | None = None if transport is None else transport.bind(session_id)
@@ -177,9 +177,9 @@ class ArcadeDBDatabase:
     def _transport_envelope(self, build_response: Callable[..., Any], response: TransportResponse) -> QueryEnvelope:
         """The envelope of an answer that came over the `http.client` transport.
 
-        The common answer is read straight from the bytes, as `fast_envelope` does for httpx; every
-        other one is turned into an `httpx.Response` and takes the generated parse, `unwrap` and
-        `to_envelope`, so an error or an `explain` result is what it is over httpx.
+        The common answer is read straight from the bytes, as `fast_envelope` does for httpx2; every
+        other one is turned into an `httpx2.Response` and takes the generated parse, `unwrap` and
+        `to_envelope`, so an error or an `explain` result is what it is over httpx2.
         """
         envelope = fast_envelope_from_bytes(response.status, response.content)
         if envelope is not None:
@@ -216,13 +216,13 @@ class ArcadeDBDatabase:
         the label the transaction's begin request set.
 
         `timeout` applies to THIS call only and replaces the client's timeout for it. A `float` sets
-        all four httpx phases (connect, write, read, pool) to that many seconds, an `httpx.Timeout`
+        all four httpx2 phases (connect, write, read, pool) to that many seconds, an `httpx2.Timeout`
         sets them separately, `None` removes every timeout for the call, and omitting it keeps the
         client's own timeout (the `timeout` given to the server object, which is no timeout when
-        that was omitted too). httpx counts a timeout per phase, not as a deadline for the whole
+        that was omitted too). httpx2 counts a timeout per phase, not as a deadline for the whole
         call: the read timeout is the longest single wait for response bytes, so a server that
-        keeps answering slowly is not cut off. A phase that runs out raises `httpx.TimeoutException`
-        (for example `httpx.ReadTimeout`), the same exception the client-level timeout raises; it
+        keeps answering slowly is not cut off. A phase that runs out raises `httpx2.TimeoutException`
+        (for example `httpx2.ReadTimeout`), the same exception the client-level timeout raises; it
         is not wrapped in `ArcadeDBError`.
         """
         bound = self._bound
@@ -276,13 +276,13 @@ class ArcadeDBDatabase:
         the label the transaction's begin request set.
 
         `timeout` applies to THIS call only and replaces the client's timeout for it. A `float` sets
-        all four httpx phases (connect, write, read, pool) to that many seconds, an `httpx.Timeout`
+        all four httpx2 phases (connect, write, read, pool) to that many seconds, an `httpx2.Timeout`
         sets them separately, `None` removes every timeout for the call, and omitting it keeps the
         client's own timeout (the `timeout` given to the server object, which is no timeout when
-        that was omitted too). httpx counts a timeout per phase, not as a deadline for the whole
+        that was omitted too). httpx2 counts a timeout per phase, not as a deadline for the whole
         call: the read timeout is the longest single wait for response bytes, so a server that
-        keeps answering slowly is not cut off. A phase that runs out raises `httpx.TimeoutException`
-        (for example `httpx.ReadTimeout`), the same exception the client-level timeout raises; it
+        keeps answering slowly is not cut off. A phase that runs out raises `httpx2.TimeoutException`
+        (for example `httpx2.ReadTimeout`), the same exception the client-level timeout raises; it
         is not wrapped in `ArcadeDBError`.
         """
         bound = self._bound
@@ -352,12 +352,12 @@ class ArcadeDBDatabase:
         header. This is a separate method, not a mode.
 
         `timeout` applies to THIS call only and replaces the client's timeout for it: a `float` sets
-        all four httpx phases (connect, write, read, pool), an `httpx.Timeout` sets them
+        all four httpx2 phases (connect, write, read, pool), an `httpx2.Timeout` sets them
         separately, `None` removes every timeout for the call, and omitting it keeps the client's
-        own. httpx counts a timeout per phase, not as a deadline for the whole call, so a stream
+        own. httpx2 counts a timeout per phase, not as a deadline for the whole call, so a stream
         that keeps delivering rows never trips the read timeout: it bounds each wait for the next
-        chunk, not the stream. A phase that runs out raises `httpx.TimeoutException` from the
-        iterator (for example `httpx.ReadTimeout`, possibly after rows were already yielded); it
+        chunk, not the stream. A phase that runs out raises `httpx2.TimeoutException` from the
+        iterator (for example `httpx2.ReadTimeout`, possibly after rows were already yielded); it
         is not wrapped in `ArcadeDBError`.
         """
         return stream_query(
@@ -400,12 +400,12 @@ class ArcadeDBDatabase:
         the label the transaction's begin request set.
 
         `timeout` applies to THIS call only and replaces the client's timeout for it: a `float` sets
-        all four httpx phases (connect, write, read, pool), an `httpx.Timeout` sets them
+        all four httpx2 phases (connect, write, read, pool), an `httpx2.Timeout` sets them
         separately, `None` removes every timeout for the call, and omitting it keeps the client's
-        own. httpx counts a timeout per phase, not as a deadline for the whole call, so a stream
+        own. httpx2 counts a timeout per phase, not as a deadline for the whole call, so a stream
         that keeps delivering rows never trips the read timeout: it bounds each wait for the next
-        chunk, not the stream. A phase that runs out raises `httpx.TimeoutException` from the
-        iterator (for example `httpx.ReadTimeout`, possibly after rows were already yielded); it
+        chunk, not the stream. A phase that runs out raises `httpx2.TimeoutException` from the
+        iterator (for example `httpx2.ReadTimeout`, possibly after rows were already yielded); it
         is not wrapped in `ArcadeDBError`.
         """
         return stream_command(
@@ -459,13 +459,13 @@ class ArcadeDBDatabase:
         empty; its length and characters are not checked client-side.
 
         `timeout` applies to THIS call only and replaces the client's timeout for it. A `float` sets
-        all four httpx phases (connect, write, read, pool) to that many seconds, an `httpx.Timeout`
+        all four httpx2 phases (connect, write, read, pool) to that many seconds, an `httpx2.Timeout`
         sets them separately, `None` removes every timeout for the call, and omitting it keeps the
         client's own timeout (the `timeout` given to the server object, which is no timeout when
-        that was omitted too). httpx counts a timeout per phase, not as a deadline for the whole
+        that was omitted too). httpx2 counts a timeout per phase, not as a deadline for the whole
         call. The buffered answer reports what the load created, so give the read timeout room for
-        the server to finish the load. A phase that runs out raises `httpx.TimeoutException` (for
-        example `httpx.ReadTimeout`), the same exception the client-level timeout raises; it is not
+        the server to finish the load. A phase that runs out raises `httpx2.TimeoutException` (for
+        example `httpx2.ReadTimeout`), the same exception the client-level timeout raises; it is not
         wrapped in `ArcadeDBError`. A load that timed out may have committed some or all of its
         records, so check the database before sending it again.
         """
@@ -522,11 +522,11 @@ class ArcadeDBDatabase:
         empty; its length and characters are not checked client-side.
 
         `timeout` applies to THIS call only and replaces the client's timeout for it: a `float` sets
-        all four httpx phases (connect, write, read, pool), an `httpx.Timeout` sets them
+        all four httpx2 phases (connect, write, read, pool), an `httpx2.Timeout` sets them
         separately, `None` removes every timeout for the call, and omitting it keeps the client's
-        own. httpx counts a timeout per phase, not as a deadline for the whole call, so the read
+        own. httpx2 counts a timeout per phase, not as a deadline for the whole call, so the read
         timeout bounds each wait for the next chunk of the answer, not the load. A phase that runs
-        out raises `httpx.TimeoutException` from the iterator (for example `httpx.ReadTimeout`,
+        out raises `httpx2.TimeoutException` from the iterator (for example `httpx2.ReadTimeout`,
         possibly after progress events were already yielded); it is not wrapped in `ArcadeDBError`.
         A load that timed out may have committed some or all of its records, so check the database
         before sending it again.
@@ -661,32 +661,32 @@ class ArcadeDBServer:
     Scoped to server-level operations (listing and checking databases, server info,
     health and readiness) plus `db()` to reach a specific database.
 
-    This is a context manager because the underlying httpx client owns a connection
+    This is a context manager because the underlying httpx2 client owns a connection
     pool that must be released - a concern `@arcadedb/driver` does not have, since
     `fetch` owns nothing. Use `with`, or call `close()` yourself.
 
-    `timeout` defaults to `None`, and in httpx an explicit `None` means NO
-    TIMEOUT - not "use httpx's default", which is 5 seconds. Omitting `timeout`
+    `timeout` defaults to `None`, and in httpx2 an explicit `None` means NO
+    TIMEOUT - not "use httpx2's default", which is 5 seconds. Omitting `timeout`
     therefore leaves requests free to hang forever on a stalled connection. This
     is deliberate, not an oversight: the generated `Client` this facade wraps
     defaults its own timeout to `None` and forwards it exactly the same way, so
     changing only the facade's default would make `ArcadeDBServer` and `.raw`
     disagree against the same server; it also matches `@arcadedb/driver`, where
-    `fetch` has no default timeout either. Pass an `httpx.Timeout` to bound
+    `fetch` has no default timeout either. Pass an `httpx2.Timeout` to bound
     requests.
 
     `transport` chooses what carries `query`, `command` and the transaction calls (`begin`, `commit`,
     `rollback`): `"httpx"` (the default, unchanged) or `"http.client"`, which keeps persistent
     `http.client` connections instead and costs less per call; see the README's "The `http.client`
     transport". The answers, the return types and the exceptions are the same for both. Every other
-    call, the streams and `batch_load` included, goes through httpx whichever is chosen. Any other
+    call, the streams and `batch_load` included, goes through httpx2 whichever is chosen. Any other
     value raises `ValueError`.
     `httpx_args` is an optional mapping of extra keyword arguments passed to the underlying
-    httpx client constructor, for options this facade has no parameter for: `limits`,
-    `transport` (for example `httpx.HTTPTransport(retries=3)`), `http2`, `proxy`,
+    httpx2 client constructor, for options this facade has no parameter for: `limits`,
+    `transport` (for example `httpx2.HTTPTransport(retries=3)`), `http2`, `proxy`,
     `event_hooks`. It must not repeat `base_url`, `headers`, `timeout`, `verify` or
     `cookies`, which the facade and the generated client already set. `with_token` keeps it.
-    They configure the httpx client only: with `transport="http.client"` they do not apply to `query`,
+    They configure the httpx2 client only: with `transport="http.client"` they do not apply to `query`,
     `command` and the transaction calls.
     """
 
@@ -696,7 +696,7 @@ class ArcadeDBServer:
         base_url: str,
         auth: Mapping[str, str] | None = None,
         headers: Mapping[str, str] | None = None,
-        timeout: httpx.Timeout | None = None,
+        timeout: httpx2.Timeout | None = None,
         verify_ssl: bool = True,
         transport: TransportName = "httpx",
         httpx_args: Mapping[str, Any] | None = None,
@@ -1093,7 +1093,7 @@ class ArcadeDBServer:
         unwrap(delete_api_token.sync_detailed(client=self.raw, token=token_hash))
 
     def close(self) -> None:
-        """Closes the underlying httpx client and its connection pool, and the `http.client`
+        """Closes the underlying httpx2 client and its connection pool, and the `http.client`
         transport's connections when that transport is chosen."""
         try:
             self.raw.get_httpx_client().close()

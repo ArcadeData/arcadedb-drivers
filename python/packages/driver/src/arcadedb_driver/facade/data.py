@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from typing import Any, Literal, TypeVar
 from urllib.parse import quote
 
-import httpx
+import httpx2
 
 from .._generated.models.begin_request import BeginRequest
 from .._generated.models.begin_request_isolation_level import BeginRequestIsolationLevel
@@ -268,7 +268,7 @@ def request_headers(session_id: str | None, query_tag: str | None = None) -> dic
     """The per-request headers of a `/query` or `/command` call, in the order the generated operation builds them.
 
     The session id (inside a transaction only) comes first, then the query tag (only when
-    one is given), then `Content-Type`. httpx would add the content type itself for `json=`,
+    one is given), then `Content-Type`. httpx2 would add the content type itself for `json=`,
     but after `Content-Length`; stating it here keeps the request byte for byte what it was.
     """
     headers: dict[str, str] = {}
@@ -281,11 +281,11 @@ def request_headers(session_id: str | None, query_tag: str | None = None) -> dic
 
 
 class DataUrls:
-    """The absolute `/query/{database}` and `/command/{database}` URLs of one database on one httpx client.
+    """The absolute `/query/{database}` and `/command/{database}` URLs of one database on one httpx2 client.
 
-    The generated operations pass httpx a RELATIVE path, which httpx re-parses and
+    The generated operations pass httpx2 a RELATIVE path, which httpx2 re-parses and
     merges with its `base_url` on every call. Resolving it once here, through
-    `build_request` so the result is exactly what httpx would have built, removes
+    `build_request` so the result is exactly what httpx2 would have built, removes
     about a fifth of a one-row read's cost. The URLs are rebuilt when the client's
     `base_url` object changes (`set_httpx_client`) or when the database name does
     (`ArcadeDBDatabase.name` is a public attribute), so neither goes stale.
@@ -299,34 +299,34 @@ class DataUrls:
     __slots__ = ("_base", "_command", "_name", "_query")
 
     def __init__(self) -> None:
-        self._base: httpx.URL | None = None
+        self._base: httpx2.URL | None = None
         self._name: str | None = None
-        self._query: httpx.URL
-        self._command: httpx.URL
+        self._query: httpx2.URL
+        self._command: httpx2.URL
 
-    def _resolve(self, http: httpx.Client | httpx.AsyncClient, database: str) -> None:
+    def _resolve(self, http: httpx2.Client | httpx2.AsyncClient, database: str) -> None:
         quoted = quote(str(database), safe="")
         self._query = http.build_request("POST", f"/api/v1/query/{quoted}").url
         self._command = http.build_request("POST", f"/api/v1/command/{quoted}").url
         self._base = http.base_url
         self._name = database
 
-    def query(self, http: httpx.Client | httpx.AsyncClient, database: str) -> httpx.URL:
+    def query(self, http: httpx2.Client | httpx2.AsyncClient, database: str) -> httpx2.URL:
         if self._base is not http.base_url or self._name != database:
             self._resolve(http, database)
         return self._query
 
-    def command(self, http: httpx.Client | httpx.AsyncClient, database: str) -> httpx.URL:
+    def command(self, http: httpx2.Client | httpx2.AsyncClient, database: str) -> httpx2.URL:
         if self._base is not http.base_url or self._name != database:
             self._resolve(http, database)
         return self._command
 
 
-def fast_envelope(response: httpx.Response) -> QueryEnvelope | None:
+def fast_envelope(response: httpx2.Response) -> QueryEnvelope | None:
     """The envelope of a plain `200` row result, read straight from the decoded JSON - or `None`.
 
     `None` means "this response is not the common case": the caller then runs the
-    generated parse (`_build_response`, `unwrap`, `to_envelope`) on the SAME httpx
+    generated parse (`_build_response`, `unwrap`, `to_envelope`) on the SAME httpx2
     response, so every error, every odd shape and every `explain` response behaves as
     it always did. The fast path only answers when the generated path would have
     produced the same envelope without raising: a `200`, a JSON object holding
@@ -344,10 +344,10 @@ def fast_envelope(response: httpx.Response) -> QueryEnvelope | None:
 
 
 def fast_envelope_from_bytes(status_code: int, content: bytes) -> QueryEnvelope | None:
-    """`fast_envelope` for a transport that has no `httpx.Response` (`_internal/http_client.py`).
+    """`fast_envelope` for a transport that has no `httpx2.Response` (`_internal/http_client.py`).
 
     The same rule on the same bytes: `None` means "not the common case", and the caller then builds an
-    `httpx.Response` from the answer and runs the generated parse on it.
+    `httpx2.Response` from the answer and runs the generated parse on it.
     """
     if status_code != 200:
         return None

@@ -42,7 +42,7 @@ def begin_transaction(
     value other than `READ_COMMITTED` or `REPEATABLE_READ` raises `ValueError` unsent.
 
     `transport`, when given, is the server's `http.client` transport: the request is the same and is
-    sent over it instead of httpx.
+    sent over it instead of httpx2.
     """
     if transport is None:
         response = begin_op.sync_detailed(

@@ -10,7 +10,7 @@ operation entirely, and exits 0.
 `_generated/api/batch/__init__.py` is an empty stub, and `POST /api/v1/batch/{database}` is one of
 the four entries `scripts/check_codegen_skips.py` pins in `EXPECTED_SKIPS`. `facade/timeseries.py`'s
 hand-written `write` is the closer relative: both issue a raw request through the generated
-`Client`'s own pooled `httpx.Client`/`httpx.AsyncClient`, so auth headers, timeout and connection
+`Client`'s own pooled `httpx2.Client`/`httpx2.AsyncClient`, so auth headers, timeout and connection
 pooling still apply, and both return `dict[str, Any]` rather than a generated model, because there
 is no generated model to return here at all. The batch calls' timeout is the client's unless a call
 passes its own `timeout`, which `.post()` and `.stream()` take per request.
@@ -62,7 +62,7 @@ the iterator at the point the `error` event arrives, not before.
 directly in the generator body, the same construct `facade/stream.py` uses and for the same
 reason: a `GeneratorExit` thrown into the suspended `yield` - which is what `.close()` and a
 caller's `for ... break` both eventually do - propagates out through the `with` block exactly like
-any other exception, and `httpx`'s own `__exit__` closes the response during that unwind. Nothing
+any other exception, and `httpx2`'s own `__exit__` closes the response during that unwind. Nothing
 extra needs writing for this to work correctly; `abatch_load_stream`'s `async with` gets the async
 half of the same guarantee from `.aclose()`/`async for ... break`. See
 `test_batch_load_stream_closes_the_response_when_the_caller_abandons_the_iterator` and its async
@@ -82,10 +82,10 @@ from __future__ import annotations
 
 import json
 from collections.abc import AsyncGenerator, AsyncIterable, Generator, Iterable
-from typing import Any
+from typing import Any, NotRequired
 from urllib.parse import quote
 
-from typing_extensions import NotRequired, TypedDict
+from typing_extensions import TypedDict
 
 from .._generated.client import Client
 from .._internal.batch_rows import EdgeRow, VertexRow, aiter_body, iter_body, iter_rows, serialize_rows
@@ -247,13 +247,13 @@ def batch_load(
     is the server's rule, and not one to count on a refusal from.
 
     `timeout` applies to THIS call only and replaces the client's timeout for it. A `float` sets
-    all four httpx phases (connect, write, read, pool) to that many seconds, an `httpx.Timeout`
+    all four httpx2 phases (connect, write, read, pool) to that many seconds, an `httpx2.Timeout`
     sets them separately, `None` removes every timeout for the call, and omitting it keeps the
     client's own timeout (the `timeout` given to the server object, which is no timeout when
-    that was omitted too). httpx counts a timeout per phase, not as a deadline for the whole
+    that was omitted too). httpx2 counts a timeout per phase, not as a deadline for the whole
     call. The buffered answer reports what the load created, so give the read timeout room for
-    the server to finish the load. A phase that runs out raises `httpx.TimeoutException` (for
-    example `httpx.ReadTimeout`), the same exception the client-level timeout raises; it is not
+    the server to finish the load. A phase that runs out raises `httpx2.TimeoutException` (for
+    example `httpx2.ReadTimeout`), the same exception the client-level timeout raises; it is not
     wrapped in `ArcadeDBError`. A load that timed out may have committed some or all of its
     records, so check the database before sending it again.
     """
@@ -318,11 +318,11 @@ def batch_load_stream(
     is the server's rule, and not one to count on a refusal from.
 
     `timeout` applies to THIS call only and replaces the client's timeout for it: a `float` sets
-    all four httpx phases (connect, write, read, pool), an `httpx.Timeout` sets them
+    all four httpx2 phases (connect, write, read, pool), an `httpx2.Timeout` sets them
     separately, `None` removes every timeout for the call, and omitting it keeps the client's
-    own. httpx counts a timeout per phase, not as a deadline for the whole call, so the read
+    own. httpx2 counts a timeout per phase, not as a deadline for the whole call, so the read
     timeout bounds each wait for the next chunk of the answer, not the load. A phase that runs
-    out raises `httpx.TimeoutException` from the iterator (for example `httpx.ReadTimeout`,
+    out raises `httpx2.TimeoutException` from the iterator (for example `httpx2.ReadTimeout`,
     possibly after progress events were already yielded); it is not wrapped in `ArcadeDBError`.
     A load that timed out may have committed some or all of its records, so check the database
     before sending it again.
@@ -412,13 +412,13 @@ async def abatch_load(
     is the server's rule, and not one to count on a refusal from.
 
     `timeout` applies to THIS call only and replaces the client's timeout for it. A `float` sets
-    all four httpx phases (connect, write, read, pool) to that many seconds, an `httpx.Timeout`
+    all four httpx2 phases (connect, write, read, pool) to that many seconds, an `httpx2.Timeout`
     sets them separately, `None` removes every timeout for the call, and omitting it keeps the
     client's own timeout (the `timeout` given to the server object, which is no timeout when
-    that was omitted too). httpx counts a timeout per phase, not as a deadline for the whole
+    that was omitted too). httpx2 counts a timeout per phase, not as a deadline for the whole
     call. The buffered answer reports what the load created, so give the read timeout room for
-    the server to finish the load. A phase that runs out raises `httpx.TimeoutException` (for
-    example `httpx.ReadTimeout`), the same exception the client-level timeout raises; it is not
+    the server to finish the load. A phase that runs out raises `httpx2.TimeoutException` (for
+    example `httpx2.ReadTimeout`), the same exception the client-level timeout raises; it is not
     wrapped in `ArcadeDBError`. A load that timed out may have committed some or all of its
     records, so check the database before sending it again.
     """
@@ -483,11 +483,11 @@ def abatch_load_stream(
     is the server's rule, and not one to count on a refusal from.
 
     `timeout` applies to THIS call only and replaces the client's timeout for it: a `float` sets
-    all four httpx phases (connect, write, read, pool), an `httpx.Timeout` sets them
+    all four httpx2 phases (connect, write, read, pool), an `httpx2.Timeout` sets them
     separately, `None` removes every timeout for the call, and omitting it keeps the client's
-    own. httpx counts a timeout per phase, not as a deadline for the whole call, so the read
+    own. httpx2 counts a timeout per phase, not as a deadline for the whole call, so the read
     timeout bounds each wait for the next chunk of the answer, not the load. A phase that runs
-    out raises `httpx.TimeoutException` from the iterator (for example `httpx.ReadTimeout`,
+    out raises `httpx2.TimeoutException` from the iterator (for example `httpx2.ReadTimeout`,
     possibly after progress events were already yielded); it is not wrapped in `ArcadeDBError`.
     A load that timed out may have committed some or all of its records, so check the database
     before sending it again.

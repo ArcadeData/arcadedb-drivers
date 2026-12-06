@@ -116,7 +116,9 @@ def sync_detailed(
     """Evaluate a PromQL expression over a time range
 
      Evaluates a PromQL expression at every step across a range. Compatible with the Prometheus
-    /api/v1/query_range endpoint. 'step' must be positive; a non-positive step answers 400.
+    /api/v1/query_range endpoint. 'step' must be positive; a non-positive step answers 400. As in
+    Prometheus, a range spans at most 11000 steps: a larger one answers 400, as does a range that would
+    hold more points than arcadedb.queryMaxHeapElementsAllowedPerOp allows.
 
     Args:
         database (str):
@@ -166,7 +168,9 @@ def sync(
     """Evaluate a PromQL expression over a time range
 
      Evaluates a PromQL expression at every step across a range. Compatible with the Prometheus
-    /api/v1/query_range endpoint. 'step' must be positive; a non-positive step answers 400.
+    /api/v1/query_range endpoint. 'step' must be positive; a non-positive step answers 400. As in
+    Prometheus, a range spans at most 11000 steps: a larger one answers 400, as does a range that would
+    hold more points than arcadedb.queryMaxHeapElementsAllowedPerOp allows.
 
     Args:
         database (str):
@@ -211,7 +215,9 @@ async def asyncio_detailed(
     """Evaluate a PromQL expression over a time range
 
      Evaluates a PromQL expression at every step across a range. Compatible with the Prometheus
-    /api/v1/query_range endpoint. 'step' must be positive; a non-positive step answers 400.
+    /api/v1/query_range endpoint. 'step' must be positive; a non-positive step answers 400. As in
+    Prometheus, a range spans at most 11000 steps: a larger one answers 400, as does a range that would
+    hold more points than arcadedb.queryMaxHeapElementsAllowedPerOp allows.
 
     Args:
         database (str):
@@ -259,7 +265,9 @@ async def asyncio(
     """Evaluate a PromQL expression over a time range
 
      Evaluates a PromQL expression at every step across a range. Compatible with the Prometheus
-    /api/v1/query_range endpoint. 'step' must be positive; a non-positive step answers 400.
+    /api/v1/query_range endpoint. 'step' must be positive; a non-positive step answers 400. As in
+    Prometheus, a range spans at most 11000 steps: a larger one answers 400, as does a range that would
+    hold more points than arcadedb.queryMaxHeapElementsAllowedPerOp allows.
 
     Args:
         database (str):

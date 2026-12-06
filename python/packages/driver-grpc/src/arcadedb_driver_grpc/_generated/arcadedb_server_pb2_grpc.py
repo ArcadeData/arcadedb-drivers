@@ -5,7 +5,7 @@ import warnings
 
 from arcadedb_driver_grpc._generated import arcadedb_server_pb2 as arcadedb__driver__grpc_dot___generated_dot_arcadedb__server__pb2
 
-GRPC_GENERATED_VERSION = '1.85.3'
+GRPC_GENERATED_VERSION = '1.85.4'
 GRPC_VERSION = grpc.__version__
 _version_not_supported = False
 
@@ -203,7 +203,12 @@ class ArcadeDbServiceServicer:
         raise NotImplementedError('Method not implemented!')
 
     def InsertBidirectional(self, request_iterator, context):
-        """Missing associated documentation comment in .proto file."""
+        """InsertBidirectional: Start, then the Chunks (numbered 1, 2, 3, ...), then Commit. A chunk_seq below 1, or one that skips
+        ahead of the next due (the one after the last chunk answered, applied or failed), ends the call with INVALID_ARGUMENT.
+        A half-close without Commit ends the call with FAILED_PRECONDITION when a session was open (what it had not committed
+        yet is rolled back; a client transaction the stream wrote into is neither committed nor rolled back by the half-close,
+        its owner ends it) and with OK when none was
+        """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')

@@ -75,6 +75,11 @@ type ArcadeDbServiceClient interface {
 	// Insert APIs (unary, client-streaming, and bidi)
 	BulkInsert(ctx context.Context, in *BulkInsertRequest, opts ...grpc.CallOption) (*InsertSummary, error)
 	InsertStream(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[InsertChunk, InsertSummary], error)
+	// InsertBidirectional: Start, then the Chunks (numbered 1, 2, 3, ...), then Commit. A chunk_seq below 1, or one that skips
+	// ahead of the next due (the one after the last chunk answered, applied or failed), ends the call with INVALID_ARGUMENT.
+	// A half-close without Commit ends the call with FAILED_PRECONDITION when a session was open (what it had not committed
+	// yet is rolled back; a client transaction the stream wrote into is neither committed nor rolled back by the half-close,
+	// its owner ends it) and with OK when none was
 	InsertBidirectional(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[InsertRequest, InsertResponse], error)
 	// Transaction operations
 	BeginTransaction(ctx context.Context, in *BeginTransactionRequest, opts ...grpc.CallOption) (*BeginTransactionResponse, error)
@@ -376,6 +381,11 @@ type ArcadeDbServiceServer interface {
 	// Insert APIs (unary, client-streaming, and bidi)
 	BulkInsert(context.Context, *BulkInsertRequest) (*InsertSummary, error)
 	InsertStream(grpc.ClientStreamingServer[InsertChunk, InsertSummary]) error
+	// InsertBidirectional: Start, then the Chunks (numbered 1, 2, 3, ...), then Commit. A chunk_seq below 1, or one that skips
+	// ahead of the next due (the one after the last chunk answered, applied or failed), ends the call with INVALID_ARGUMENT.
+	// A half-close without Commit ends the call with FAILED_PRECONDITION when a session was open (what it had not committed
+	// yet is rolled back; a client transaction the stream wrote into is neither committed nor rolled back by the half-close,
+	// its owner ends it) and with OK when none was
 	InsertBidirectional(grpc.BidiStreamingServer[InsertRequest, InsertResponse]) error
 	// Transaction operations
 	BeginTransaction(context.Context, *BeginTransactionRequest) (*BeginTransactionResponse, error)

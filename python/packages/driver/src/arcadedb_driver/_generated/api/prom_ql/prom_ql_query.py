@@ -108,7 +108,9 @@ def sync_detailed(
     """Evaluate a PromQL expression at a single instant
 
      Evaluates a PromQL expression at one point in time. Compatible with the Prometheus /api/v1/query
-    endpoint, so Grafana's Prometheus data source and promtool can target it directly.
+    endpoint, so Grafana's Prometheus data source and promtool can target it directly. A selector or a
+    range window that would hold more samples than arcadedb.queryMaxHeapElementsAllowedPerOp allows
+    answers 400.
 
     Args:
         database (str):
@@ -152,7 +154,9 @@ def sync(
     """Evaluate a PromQL expression at a single instant
 
      Evaluates a PromQL expression at one point in time. Compatible with the Prometheus /api/v1/query
-    endpoint, so Grafana's Prometheus data source and promtool can target it directly.
+    endpoint, so Grafana's Prometheus data source and promtool can target it directly. A selector or a
+    range window that would hold more samples than arcadedb.queryMaxHeapElementsAllowedPerOp allows
+    answers 400.
 
     Args:
         database (str):
@@ -191,7 +195,9 @@ async def asyncio_detailed(
     """Evaluate a PromQL expression at a single instant
 
      Evaluates a PromQL expression at one point in time. Compatible with the Prometheus /api/v1/query
-    endpoint, so Grafana's Prometheus data source and promtool can target it directly.
+    endpoint, so Grafana's Prometheus data source and promtool can target it directly. A selector or a
+    range window that would hold more samples than arcadedb.queryMaxHeapElementsAllowedPerOp allows
+    answers 400.
 
     Args:
         database (str):
@@ -233,7 +239,9 @@ async def asyncio(
     """Evaluate a PromQL expression at a single instant
 
      Evaluates a PromQL expression at one point in time. Compatible with the Prometheus /api/v1/query
-    endpoint, so Grafana's Prometheus data source and promtool can target it directly.
+    endpoint, so Grafana's Prometheus data source and promtool can target it directly. A selector or a
+    range window that would hold more samples than arcadedb.queryMaxHeapElementsAllowedPerOp allows
+    answers 400.
 
     Args:
         database (str):

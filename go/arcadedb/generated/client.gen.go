@@ -1635,7 +1635,7 @@ type CommandRequest struct {
 	// Example: 100
 	Limit *int `json:"limit,omitempty"`
 
-	// Params Command parameters. Values may be JSON primitives, arrays, or typed-marker objects: {"$bytes": "<base64>"} for byte[] (standard or URL-safe base64), {"$int8": [v0, v1, ...]} for byte[] from integers in [-128, 127] (used to send INT8-encoded vectors to LSM_VECTOR indexes without a float32 round-trip), {"$date": "2024-01-15"} for a DATE, {"$rid": "#12:0"} for a link to a record rather than its text, {"$decimal": "0.10"} for a DECIMAL with its scale kept rather than a double, {"$datetime": 1700000000123} for a DATETIME from epoch milliseconds, {"$localDateTime": "2024-02-29T13:14:15"}, {"$instant": "2023-11-14T22:13:20.123Z"} and {"$zonedDateTime": "2024-01-01T10:00:00+01:00[Europe/Rome]"} for the date-time types, as ISO-8601 text. A marker that does not decode, or a '$decimal' beyond the limits of a JSON number (1000 characters, an exponent up to 1000), is refused with 400 before the statement runs.
+	// Params Command parameters. Values may be JSON primitives, arrays, or typed-marker objects: {"$bytes": "<base64>"} for byte[] (standard or URL-safe base64), {"$int8": [v0, v1, ...]} for byte[] from integers in [-128, 127] (used to send INT8-encoded vectors to LSM_VECTOR indexes without a float32 round-trip), {"$date": "2024-01-15"} for a DATE, {"$rid": "#12:0"} for a link to a record rather than its text, {"$decimal": "0.10"} for a DECIMAL with its scale kept rather than a double, {"$datetime": 1700000000123} for a DATETIME from epoch milliseconds, {"$double": "NaN"}, {"$double": "PosInfinity"}, {"$double": "NegInfinity"} and the same under "$float" for the non-finite DOUBLE and FLOAT values JSON has no number for, {"$localDateTime": "2024-02-29T13:14:15"}, {"$instant": "2023-11-14T22:13:20.123Z"} and {"$zonedDateTime": "2024-01-01T10:00:00+01:00[Europe/Rome]"} for the date-time types, as ISO-8601 text. A marker that does not decode, or a '$decimal' beyond the limits of a JSON number (1000 characters, an exponent up to 1000), is refused with 400 before the statement runs.
 	Params *map[string]interface{} `json:"params,omitempty"`
 
 	// Wait Server commands only (POST /api/v1/server): how long 'terminate query', 'terminate queries tag' and 'terminate transaction' wait for the work to end before answering, in milliseconds. 5000 when absent, at most 10000. Work still running when it is over is answered 'terminating'.
@@ -2679,7 +2679,7 @@ type QueryRequest struct {
 	// Example: 100
 	Limit *int `json:"limit,omitempty"`
 
-	// Params Query parameters. Values may be JSON primitives, arrays, or typed-marker objects: {"$bytes": "<base64>"} for byte[] (standard or URL-safe base64), {"$int8": [v0, v1, ...]} for byte[] from integers in [-128, 127] (used to send INT8-encoded vectors to LSM_VECTOR indexes without a float32 round-trip), {"$date": "2024-01-15"} for a DATE, {"$rid": "#12:0"} for a link to a record rather than its text, {"$decimal": "0.10"} for a DECIMAL with its scale kept rather than a double, {"$datetime": 1700000000123} for a DATETIME from epoch milliseconds, {"$localDateTime": "2024-02-29T13:14:15"}, {"$instant": "2023-11-14T22:13:20.123Z"} and {"$zonedDateTime": "2024-01-01T10:00:00+01:00[Europe/Rome]"} for the date-time types, as ISO-8601 text. A marker that does not decode, or a '$decimal' beyond the limits of a JSON number (1000 characters, an exponent up to 1000), is refused with 400 before the statement runs.
+	// Params Query parameters. Values may be JSON primitives, arrays, or typed-marker objects: {"$bytes": "<base64>"} for byte[] (standard or URL-safe base64), {"$int8": [v0, v1, ...]} for byte[] from integers in [-128, 127] (used to send INT8-encoded vectors to LSM_VECTOR indexes without a float32 round-trip), {"$date": "2024-01-15"} for a DATE, {"$rid": "#12:0"} for a link to a record rather than its text, {"$decimal": "0.10"} for a DECIMAL with its scale kept rather than a double, {"$datetime": 1700000000123} for a DATETIME from epoch milliseconds, {"$double": "NaN"}, {"$double": "PosInfinity"}, {"$double": "NegInfinity"} and the same under "$float" for the non-finite DOUBLE and FLOAT values JSON has no number for, {"$localDateTime": "2024-02-29T13:14:15"}, {"$instant": "2023-11-14T22:13:20.123Z"} and {"$zonedDateTime": "2024-01-01T10:00:00+01:00[Europe/Rome]"} for the date-time types, as ISO-8601 text. A marker that does not decode, or a '$decimal' beyond the limits of a JSON number (1000 characters, an exponent up to 1000), is refused with 400 before the statement runs.
 	Params *map[string]interface{} `json:"params,omitempty"`
 
 	// Serializer Response serializer
@@ -3550,7 +3550,7 @@ type StreamChatWithAiParams struct {
 
 // ExecuteBatchParams defines parameters for ExecuteBatch.
 type ExecuteBatchParams struct {
-	// BatchSize Records buffered per GraphBatch flush. Default 100000.
+	// BatchSize Records buffered per GraphBatch flush. Default 100000, at most 5000000.
 	BatchSize *int `form:"batchSize,omitempty" json:"batchSize,omitempty"`
 
 	// LightEdges Create edges without their own record. Default false.
@@ -3583,7 +3583,7 @@ type ExecuteBatchParams struct {
 	// CommitRetryDelayMs Initial back-off before the first commit retry. Default 1000.
 	CommitRetryDelayMs *int `form:"commitRetryDelayMs,omitempty" json:"commitRetryDelayMs,omitempty"`
 
-	// VertexBatchSize Vertices accumulated before they are created and committed in one transaction. On a replicated database that transaction becomes one Raft entry. Default 10000.
+	// VertexBatchSize Vertices accumulated before they are created and committed in one transaction. On a replicated database that transaction becomes one Raft entry. Default 10000, at most 1000000.
 	VertexBatchSize *int `form:"vertexBatchSize,omitempty" json:"vertexBatchSize,omitempty"`
 
 	// ExpectedVertexCount Hint used to pre-size the vertex references, saving the copies of their growth. Only a hint: the payload may carry more. Default 0.
@@ -6772,14 +6772,14 @@ type ClientInterface interface {
 
 	// PromQLQuery Evaluate a PromQL expression at a single instant
 	//
-	// Evaluates a PromQL expression at one point in time. Compatible with the Prometheus /api/v1/query endpoint, so Grafana's Prometheus data source and promtool can target it directly.
+	// Evaluates a PromQL expression at one point in time. Compatible with the Prometheus /api/v1/query endpoint, so Grafana's Prometheus data source and promtool can target it directly. A selector or a range window that would hold more samples than arcadedb.queryMaxHeapElementsAllowedPerOp allows answers 400.
 	//
 	// Corresponds with GET /api/v1/ts/{database}/prom/api/v1/query (the `PromQLQuery` operationId).
 	PromQLQuery(ctx context.Context, database string, params *PromQLQueryParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PromQLQueryRange Evaluate a PromQL expression over a time range
 	//
-	// Evaluates a PromQL expression at every step across a range. Compatible with the Prometheus /api/v1/query_range endpoint. 'step' must be positive; a non-positive step answers 400.
+	// Evaluates a PromQL expression at every step across a range. Compatible with the Prometheus /api/v1/query_range endpoint. 'step' must be positive; a non-positive step answers 400. As in Prometheus, a range spans at most 11000 steps: a larger one answers 400, as does a range that would hold more points than arcadedb.queryMaxHeapElementsAllowedPerOp allows.
 	//
 	// Corresponds with GET /api/v1/ts/{database}/prom/api/v1/query_range (the `PromQLQueryRange` operationId).
 	PromQLQueryRange(ctx context.Context, database string, params *PromQLQueryRangeParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -9113,7 +9113,7 @@ func (c *Client) PromQLLabels(ctx context.Context, database string, params *Prom
 
 // PromQLQuery Evaluate a PromQL expression at a single instant
 //
-// Evaluates a PromQL expression at one point in time. Compatible with the Prometheus /api/v1/query endpoint, so Grafana's Prometheus data source and promtool can target it directly.
+// Evaluates a PromQL expression at one point in time. Compatible with the Prometheus /api/v1/query endpoint, so Grafana's Prometheus data source and promtool can target it directly. A selector or a range window that would hold more samples than arcadedb.queryMaxHeapElementsAllowedPerOp allows answers 400.
 //
 // Corresponds with GET /api/v1/ts/{database}/prom/api/v1/query (the `PromQLQuery` operationId).
 func (c *Client) PromQLQuery(ctx context.Context, database string, params *PromQLQueryParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -9130,7 +9130,7 @@ func (c *Client) PromQLQuery(ctx context.Context, database string, params *PromQ
 
 // PromQLQueryRange Evaluate a PromQL expression over a time range
 //
-// Evaluates a PromQL expression at every step across a range. Compatible with the Prometheus /api/v1/query_range endpoint. 'step' must be positive; a non-positive step answers 400.
+// Evaluates a PromQL expression at every step across a range. Compatible with the Prometheus /api/v1/query_range endpoint. 'step' must be positive; a non-positive step answers 400. As in Prometheus, a range spans at most 11000 steps: a larger one answers 400, as does a range that would hold more points than arcadedb.queryMaxHeapElementsAllowedPerOp allows.
 //
 // Corresponds with GET /api/v1/ts/{database}/prom/api/v1/query_range (the `PromQLQueryRange` operationId).
 func (c *Client) PromQLQueryRange(ctx context.Context, database string, params *PromQLQueryRangeParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -15872,7 +15872,7 @@ type ClientWithResponsesInterface interface {
 
 	// PromQLQueryWithResponse Evaluate a PromQL expression at a single instant
 	//
-	// Evaluates a PromQL expression at one point in time. Compatible with the Prometheus /api/v1/query endpoint, so Grafana's Prometheus data source and promtool can target it directly.
+	// Evaluates a PromQL expression at one point in time. Compatible with the Prometheus /api/v1/query endpoint, so Grafana's Prometheus data source and promtool can target it directly. A selector or a range window that would hold more samples than arcadedb.queryMaxHeapElementsAllowedPerOp allows answers 400.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -15881,7 +15881,7 @@ type ClientWithResponsesInterface interface {
 
 	// PromQLQueryRangeWithResponse Evaluate a PromQL expression over a time range
 	//
-	// Evaluates a PromQL expression at every step across a range. Compatible with the Prometheus /api/v1/query_range endpoint. 'step' must be positive; a non-positive step answers 400.
+	// Evaluates a PromQL expression at every step across a range. Compatible with the Prometheus /api/v1/query_range endpoint. 'step' must be positive; a non-positive step answers 400. As in Prometheus, a range spans at most 11000 steps: a larger one answers 400, as does a range that would hold more points than arcadedb.queryMaxHeapElementsAllowedPerOp allows.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -29744,7 +29744,7 @@ func (c *ClientWithResponses) PromQLLabelsWithResponse(ctx context.Context, data
 
 // PromQLQueryWithResponse Evaluate a PromQL expression at a single instant
 //
-// Evaluates a PromQL expression at one point in time. Compatible with the Prometheus /api/v1/query endpoint, so Grafana's Prometheus data source and promtool can target it directly.
+// Evaluates a PromQL expression at one point in time. Compatible with the Prometheus /api/v1/query endpoint, so Grafana's Prometheus data source and promtool can target it directly. A selector or a range window that would hold more samples than arcadedb.queryMaxHeapElementsAllowedPerOp allows answers 400.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -29759,7 +29759,7 @@ func (c *ClientWithResponses) PromQLQueryWithResponse(ctx context.Context, datab
 
 // PromQLQueryRangeWithResponse Evaluate a PromQL expression over a time range
 //
-// Evaluates a PromQL expression at every step across a range. Compatible with the Prometheus /api/v1/query_range endpoint. 'step' must be positive; a non-positive step answers 400.
+// Evaluates a PromQL expression at every step across a range. Compatible with the Prometheus /api/v1/query_range endpoint. 'step' must be positive; a non-positive step answers 400. As in Prometheus, a range spans at most 11000 steps: a larger one answers 400, as does a range that would hold more points than arcadedb.queryMaxHeapElementsAllowedPerOp allows.
 //
 // Returns a wrapper object for the known response body format(s).
 //

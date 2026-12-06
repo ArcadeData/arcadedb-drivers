@@ -7,7 +7,7 @@ sync and async facades cannot drift. The methods themselves, and their full docs
 the two server classes.
 
 Every one of them is a command string sent through `POST /api/v1/server`, posted through the
-pooled httpx client for the reason `facade/admin.py` gives, and with a `wait` the contract's
+pooled httpx2 client for the reason `facade/admin.py` gives, and with a `wait` the contract's
 `CommandRequest` does not declare although the server reads it. The answers are not in the
 contract at all (it declares `QueryResponse` for every server command), so their shapes here are
 the ones a 26.11.1-SNAPSHOT server sends, pinned by `e2e/test_running.py`.
@@ -17,10 +17,10 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
-import httpx
+import httpx2
 
 from ..errors import ArcadeDBError
 
@@ -34,7 +34,7 @@ QueryStatus = Literal["terminated", "completed", "terminating", "not found"]
 #: shared with a request still in flight under the same X-Request-Id.
 QUERY_TERMINATED_EXCEPTION = "com.arcadedb.exception.QueryTerminatedException"
 
-_EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
+_EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 
 
 @dataclass(frozen=True)
@@ -162,7 +162,7 @@ def running_payload(command: str, wait: timedelta | None = None) -> dict[str, An
     return payload
 
 
-def running_result(raw: httpx.Response) -> Any:
+def running_result(raw: httpx2.Response) -> Any:
     """Raises `ArcadeDBError` unless the server answered 2xx; otherwise returns the body's
     `result`. A 2xx body with no `result` raises `ValueError`, rather than reading as an empty
     answer."""

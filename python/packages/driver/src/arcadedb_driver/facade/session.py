@@ -8,8 +8,8 @@ drift. The methods themselves, and their full docstrings, live on the two server
 `login`, `logout`, `list_sessions` and the three API-token methods use the generated operations.
 `login_as` does not: it must send credentials other than the client's own, and the generated
 operations take no per-call headers, while the generated `Client.with_headers` would rewrite the
-shared httpx client's headers in place, changing the credentials of every other call. It posts
-through the pooled httpx client with a per-request `Authorization` header instead, which httpx
+shared httpx2 client's headers in place, changing the credentials of every other call. It posts
+through the pooled httpx2 client with a per-request `Authorization` header instead, which httpx2
 lets override the client's, and parses the answer with the generated `LoginResponse`.
 """
 
@@ -18,10 +18,10 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
-import httpx
+import httpx2
 
 from .._generated.models.api_token_list import ApiTokenList
 from .._generated.models.api_token_list_result_item import ApiTokenListResultItem
@@ -40,7 +40,7 @@ LOGIN_URL = "/api/v1/login"
 #: starts with "at-" instead.
 SESSION_TOKEN_PREFIX = "AU-"
 
-_EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
+_EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 _TOKEN_HASH = re.compile(r"[0-9a-f]{64}")
 
 
@@ -133,7 +133,7 @@ def login_result(data: LoginResponse | ErrorResponse | None) -> LoginResult:
     return LoginResult(token=data.token, user=data.user)
 
 
-def login_as_response(raw: httpx.Response) -> LoginResult:
+def login_as_response(raw: httpx2.Response) -> LoginResult:
     """Raises `ArcadeDBError` unless the server answered 2xx; otherwise parses the body with the
     generated `LoginResponse`."""
     if not 200 <= raw.status_code < 300:
@@ -142,7 +142,7 @@ def login_as_response(raw: httpx.Response) -> LoginResult:
 
 
 def authorization_of(headers: Mapping[str, str]) -> str | None:
-    """The `Authorization` header's value, matched without regard to case, as httpx does."""
+    """The `Authorization` header's value, matched without regard to case, as httpx2 does."""
     for key, value in headers.items():
         if key.lower() == "authorization":
             return value

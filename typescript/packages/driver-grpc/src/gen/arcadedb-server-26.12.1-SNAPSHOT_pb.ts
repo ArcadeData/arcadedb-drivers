@@ -58,6 +58,9 @@ export const DatabaseCredentialsSchema: GenMessage<DatabaseCredentials> = /*@__P
  * back, every later statement sent to it fails with FAILED_PRECONDITION, CommitTransaction answers committed = false and
  * RollbackTransaction ends it. A LookupByRid, UpdateRecord or DeleteRecord of a record that does not exist answers NOT_FOUND
  * and leaves the transaction open.
+ * The transaction runs in the database it was begun on: the transaction_id alone selects it. A request that carries a
+ * transaction_id may leave every database name blank; one that names another database - on the request, here, on
+ * InsertOptions or on the first InsertChunk / Start - is refused with INVALID_ARGUMENT and leaves the transaction open.
  *
  * @generated from message com.arcadedb.grpc.TransactionContext
  */
@@ -1715,7 +1718,7 @@ export type ExecuteCommandResponse = Message<"com.arcadedb.grpc.ExecuteCommandRe
   message: string;
 
   /**
-   * server-computed (elements + numeric scalars)
+   * server-computed: one per row, or N for the single {count: N} row of an UPDATE or DELETE
    *
    * @generated from field: int64 affected_records = 3;
    */
@@ -2154,13 +2157,15 @@ export type InsertError = Message<"com.arcadedb.grpc.InsertError"> & {
   rowIndex: bigint;
 
   /**
-   * optional machine-usable code
+   * optional machine-usable code: CONFLICT, MISSING_ENDPOINTS, MISSING_KEY, NOT_LEADER, DB_ERROR, ...
    *
    * @generated from field: string code = 3;
    */
   code: string;
 
   /**
+   * the column the error is about, when there is one (the key column of a MISSING_KEY)
+   *
    * @generated from field: string field = 4;
    */
   field: string;
@@ -2250,6 +2255,12 @@ export type InsertOptions = Message<"com.arcadedb.grpc.InsertOptions"> & {
   targetClass: string;
 
   /**
+   * The columns CONFLICT_UPDATE and CONFLICT_IGNORE match an existing record on. Under those two modes every row must carry a
+   * value for every key column: a row whose key column is absent or null (a GrpcValue with no kind set) can match nothing,
+   * so it is refused with an InsertError of code "MISSING_KEY" whose field names the column, and nothing is written for it,
+   * as a Cypher MERGE on a null property is refused. A composite key with any part null is refused the same way. Without
+   * this the row would be inserted as a keyless record on every send, which a UNIQUE index does not stop (issue #13240).
+   *
    * @generated from field: repeated string key_columns = 2;
    */
   keyColumns: string[];
@@ -2319,14 +2330,14 @@ export enum InsertOptions_ConflictMode {
   CONFLICT_ERROR = 0,
 
   /**
-   * upsert/update
+   * upsert/update; a row without every key column is refused as MISSING_KEY
    *
    * @generated from enum value: CONFLICT_UPDATE = 1;
    */
   CONFLICT_UPDATE = 1,
 
   /**
-   * drop dup
+   * drop dup; a row without every key column is refused as MISSING_KEY
    *
    * @generated from enum value: CONFLICT_IGNORE = 2;
    */
@@ -2465,7 +2476,7 @@ export type InsertChunk = Message<"com.arcadedb.grpc.InsertChunk"> & {
   sessionId: string;
 
   /**
-   * 1,2,3,...
+   * 1,2,3,... (InsertBidirectional refuses a value below 1 or one that skips ahead, InsertStream does not check it)
    *
    * @generated from field: int64 chunk_seq = 6;
    */
@@ -6289,6 +6300,12 @@ export const ArcadeDbService: GenService<{
     output: typeof InsertSummarySchema;
   },
   /**
+   * InsertBidirectional: Start, then the Chunks (numbered 1, 2, 3, ...), then Commit. A chunk_seq below 1, or one that skips
+   * ahead of the next due (the one after the last chunk answered, applied or failed), ends the call with INVALID_ARGUMENT.
+   * A half-close without Commit ends the call with FAILED_PRECONDITION when a session was open (what it had not committed
+   * yet is rolled back; a client transaction the stream wrote into is neither committed nor rolled back by the half-close,
+   * its owner ends it) and with OK when none was
+   *
    * @generated from rpc com.arcadedb.grpc.ArcadeDbService.InsertBidirectional
    */
   insertBidirectional: {

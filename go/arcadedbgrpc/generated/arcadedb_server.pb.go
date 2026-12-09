@@ -4369,12 +4369,16 @@ func (x *InsertError) GetLeaderAddress() string {
 }
 
 type InsertSummary struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	Received        int64                  `protobuf:"varint,1,opt,name=received,proto3" json:"received,omitempty"`
-	Inserted        int64                  `protobuf:"varint,2,opt,name=inserted,proto3" json:"inserted,omitempty"`
-	Updated         int64                  `protobuf:"varint,3,opt,name=updated,proto3" json:"updated,omitempty"`
-	Ignored         int64                  `protobuf:"varint,4,opt,name=ignored,proto3" json:"ignored,omitempty"`
-	Failed          int64                  `protobuf:"varint,5,opt,name=failed,proto3" json:"failed,omitempty"`
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Received int64                  `protobuf:"varint,1,opt,name=received,proto3" json:"received,omitempty"`
+	Inserted int64                  `protobuf:"varint,2,opt,name=inserted,proto3" json:"inserted,omitempty"`
+	Updated  int64                  `protobuf:"varint,3,opt,name=updated,proto3" json:"updated,omitempty"`
+	Ignored  int64                  `protobuf:"varint,4,opt,name=ignored,proto3" json:"ignored,omitempty"`
+	Failed   int64                  `protobuf:"varint,5,opt,name=failed,proto3" json:"failed,omitempty"`
+	// The first failed rows only: at most 1000 row errors and 1 MB of them, each message cut to about 6 KB, so the summary
+	// of a load with many bad rows stays readable by a client with the default 4 MB limit. `failed` counts every failed
+	// row, so `failed` greater than the number of row errors listed means the list was cut. A transaction-level error
+	// (row_index -1) is always listed
 	Errors          []*InsertError         `protobuf:"bytes,6,rep,name=errors,proto3" json:"errors,omitempty"`
 	ExecutionTimeMs int64                  `protobuf:"varint,7,opt,name=execution_time_ms,json=executionTimeMs,proto3" json:"execution_time_ms,omitempty"`
 	StartedAt       *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=started_at,json=startedAt,proto3" json:"started_at,omitempty"`
@@ -5171,11 +5175,13 @@ type BatchAck struct {
 	SessionId string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
 	ChunkSeq  int64                  `protobuf:"varint,2,opt,name=chunk_seq,json=chunkSeq,proto3" json:"chunk_seq,omitempty"`
 	// Tallies for this chunk only
-	Inserted      int64          `protobuf:"varint,3,opt,name=inserted,proto3" json:"inserted,omitempty"`
-	Updated       int64          `protobuf:"varint,4,opt,name=updated,proto3" json:"updated,omitempty"`
-	Ignored       int64          `protobuf:"varint,5,opt,name=ignored,proto3" json:"ignored,omitempty"`
-	Failed        int64          `protobuf:"varint,6,opt,name=failed,proto3" json:"failed,omitempty"`
-	Errors        []*InsertError `protobuf:"bytes,7,rep,name=errors,proto3" json:"errors,omitempty"` // batch-scoped
+	Inserted int64 `protobuf:"varint,3,opt,name=inserted,proto3" json:"inserted,omitempty"`
+	Updated  int64 `protobuf:"varint,4,opt,name=updated,proto3" json:"updated,omitempty"`
+	Ignored  int64 `protobuf:"varint,5,opt,name=ignored,proto3" json:"ignored,omitempty"`
+	Failed   int64 `protobuf:"varint,6,opt,name=failed,proto3" json:"failed,omitempty"`
+	// batch-scoped, and bounded like InsertSummary.errors: `failed` greater than the number of row errors listed means
+	// the list was cut
+	Errors        []*InsertError `protobuf:"bytes,7,rep,name=errors,proto3" json:"errors,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }

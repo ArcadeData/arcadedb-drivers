@@ -860,12 +860,12 @@ object does not already implement.
 
 ## Contract version and compatibility
 
-This package was generated from `contracts/arcadedb-server-26.12.1-SNAPSHOT.proto`, recorded in
+This package was generated from `contracts/arcadedb-server-26.12.1.proto`, recorded in
 `pyproject.toml` as `tool.arcadedb.server-version`:
 
 ```toml
 [tool.arcadedb]
-server-version = "26.12.1-SNAPSHOT"
+server-version = "26.12.1"
 ```
 
 | `arcadedb-driver-grpc` | ArcadeDB server |
@@ -874,6 +874,7 @@ server-version = "26.12.1-SNAPSHOT"
 | 0.2.0 | 26.10.1 |
 | 0.3.0 | 26.10.2 |
 | 0.4.0 | 26.11.1 |
+| 0.5.0 | 26.12.1 |
 
 This table is a historical record tied to a package version, not something derived
 automatically: `scripts/adopt-contract-version.sh` deliberately does not touch it when it retires

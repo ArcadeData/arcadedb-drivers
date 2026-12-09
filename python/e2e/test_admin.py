@@ -117,7 +117,7 @@ async def test_async_admin_round_trip(base_url: str) -> None:
             await srv.update_user(user, databases={})
             assert {u["name"]: u for u in await srv.list_users()}[user]["databases"] == {}
             await srv.drop_user(user)
-            await srv.save_group(name, "reader", access=["readRecord"])
+            await srv.save_group(name, "reader", access=["updateSchema"])
             assert "reader" in (await srv.list_groups())[name]
             await srv.delete_group(name, "reader")
             assert name in (await srv.server_command("list databases"))["result"]

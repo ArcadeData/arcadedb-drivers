@@ -592,11 +592,11 @@ plain errors from the call that received them.
 
 ## Contract version and compatibility
 
-This module was generated from `contracts/arcadedb-server-26.12.1-SNAPSHOT.proto`, recorded in
+This module was generated from `contracts/arcadedb-server-26.12.1.proto`, recorded in
 `version.go` as `ServerVersion`:
 
 ```go
-const ServerVersion = "26.12.1-SNAPSHOT"
+const ServerVersion = "26.12.1"
 ```
 
 | `github.com/ArcadeData/arcadedb-drivers/go/arcadedbgrpc` | ArcadeDB server |
@@ -604,6 +604,7 @@ const ServerVersion = "26.12.1-SNAPSHOT"
 | 0.2.0 | 26.10.1 |
 | 0.3.0 | 26.10.2 |
 | 0.4.0 | 26.11.1 |
+| 0.5.0 | 26.12.1 |
 
 The module had no 0.1.0 release: it joined the lockstep at 0.2.0, its first published version.
 This table is a historical record tied to a module version, not something derived automatically:

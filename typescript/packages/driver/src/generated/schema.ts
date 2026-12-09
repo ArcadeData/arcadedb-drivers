@@ -2357,7 +2357,7 @@ export interface components {
             databases?: {
                 [key: string]: string[];
             };
-            /** @description User name. Must not be blank and must not start with 'apitoken:', which is the prefix reserved for the synthetic principals API tokens authenticate as. */
+            /** @description User name. Must not be blank and must not start with 'apitoken:', which is the prefix reserved for the synthetic principals API tokens authenticate as. Its length is checked by the server's credentials policy, the same the 'create user' server command applies: 4 to 256 characters by default. */
             name: string;
             /** @description Plaintext password, hashed by the server before it is stored */
             password: string;

@@ -21,7 +21,8 @@ class CreateUserRequest:
 
     Attributes:
         name (str): User name. Must not be blank and must not start with 'apitoken:', which is the prefix reserved for
-            the synthetic principals API tokens authenticate as.
+            the synthetic principals API tokens authenticate as. Its length is checked by the server's credentials policy,
+            the same the 'create user' server command applies: 4 to 256 characters by default.
         password (str): Plaintext password, hashed by the server before it is stored
         databases (CreateUserRequestDatabases | Unset): Database assignments, keyed by database name. '*' means every
             database

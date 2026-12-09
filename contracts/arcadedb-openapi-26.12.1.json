@@ -1633,7 +1633,7 @@
             "type": "object"
           },
           "name": {
-            "description": "User name. Must not be blank and must not start with 'apitoken:', which is the prefix reserved for the synthetic principals API tokens authenticate as.",
+            "description": "User name. Must not be blank and must not start with 'apitoken:', which is the prefix reserved for the synthetic principals API tokens authenticate as. Its length is checked by the server's credentials policy, the same the 'create user' server command applies: 4 to 256 characters by default.",
             "type": "string"
           },
           "password": {
@@ -5192,7 +5192,7 @@
       "url": "https://www.apache.org/licenses/LICENSE-2.0"
     },
     "title": "ArcadeDB HTTP API",
-    "version": "26.12.1-SNAPSHOT"
+    "version": "26.12.1"
   },
   "openapi": "3.0.3",
   "paths": {

@@ -1018,9 +1018,9 @@ type GrpcValue_FloatArrayValue struct {
 	// GrpcValue per element. Decoded to float[] / double[], so a float_array_value bound to an ARRAY_OF_FLOATS property or
 	// to a vector function arrives as the array it is. Negotiated with the metadata header "x-arcade-packed-arrays: true",
 	// because a peer built from an older copy of this file reads an unknown oneof member as an unset value, a null:
-	// - every response of a server that decodes them carries the header (in its headers, and in its trailers): send them
-	//   only to a server that announced it, and list_value otherwise;
-	// - a RESPONSE carries them only to a call that sent the header; without it float[] / double[] results stay list_value.
+	//   - every response of a server that decodes them carries the header (in its headers, and in its trailers): send them
+	//     only to a server that announced it, and list_value otherwise;
+	//   - a RESPONSE carries them only to a call that sent the header; without it float[] / double[] results stay list_value.
 	FloatArrayValue *GrpcFloatArray `protobuf:"bytes,15,opt,name=float_array_value,json=floatArrayValue,proto3,oneof"` // float[], ARRAY_OF_FLOATS
 }
 

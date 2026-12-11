@@ -316,8 +316,8 @@ type InsertOptions_ConflictMode int32
 
 const (
 	InsertOptions_CONFLICT_ERROR  InsertOptions_ConflictMode = 0 // default (fail on dup)
-	InsertOptions_CONFLICT_UPDATE InsertOptions_ConflictMode = 1 // upsert/update
-	InsertOptions_CONFLICT_IGNORE InsertOptions_ConflictMode = 2 // drop dup
+	InsertOptions_CONFLICT_UPDATE InsertOptions_ConflictMode = 1 // upsert/update; a row without every key column is refused as MISSING_KEY
+	InsertOptions_CONFLICT_IGNORE InsertOptions_ConflictMode = 2 // drop dup; a row without every key column is refused as MISSING_KEY
 	InsertOptions_CONFLICT_ABORT  InsertOptions_ConflictMode = 3
 )
 
@@ -522,6 +522,9 @@ func (x *DatabaseCredentials) GetPassword() string {
 // back, every later statement sent to it fails with FAILED_PRECONDITION, CommitTransaction answers committed = false and
 // RollbackTransaction ends it. A LookupByRid, UpdateRecord or DeleteRecord of a record that does not exist answers NOT_FOUND
 // and leaves the transaction open.
+// The transaction runs in the database it was begun on: the transaction_id alone selects it. A request that carries a
+// transaction_id may leave every database name blank; one that names another database - on the request, here, on
+// InsertOptions or on the first InsertChunk / Start - is refused with INVALID_ARGUMENT and leaves the transaction open.
 type TransactionContext struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	TransactionId string                 `protobuf:"bytes,1,opt,name=transaction_id,json=transactionId,proto3" json:"transaction_id,omitempty"` // optional correlation
@@ -3431,7 +3434,7 @@ type ExecuteCommandResponse struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	Success         bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
 	Message         string                 `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
-	AffectedRecords int64                  `protobuf:"varint,3,opt,name=affected_records,json=affectedRecords,proto3" json:"affected_records,omitempty"` // server-computed (elements + numeric scalars)
+	AffectedRecords int64                  `protobuf:"varint,3,opt,name=affected_records,json=affectedRecords,proto3" json:"affected_records,omitempty"` // server-computed: one per row, or N for the single {count: N} row of an UPDATE or DELETE
 	ExecutionTimeMs int64                  `protobuf:"varint,4,opt,name=execution_time_ms,json=executionTimeMs,proto3" json:"execution_time_ms,omitempty"`
 	Records         []*GrpcRecord          `protobuf:"bytes,5,rep,name=records,proto3" json:"records,omitempty"` // optional row payload if return_rows=true
 	Stats           *QueryUpdateStats      `protobuf:"bytes,6,opt,name=stats,proto3" json:"stats,omitempty"`     // present only for write commands that mutated data
@@ -4291,8 +4294,8 @@ type InsertError struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Message  string                 `protobuf:"bytes,1,opt,name=message,proto3" json:"message,omitempty"`
 	RowIndex int64                  `protobuf:"varint,2,opt,name=row_index,json=rowIndex,proto3" json:"row_index,omitempty"` // index within the chunk (or -1 if not applicable)
-	Code     string                 `protobuf:"bytes,3,opt,name=code,proto3" json:"code,omitempty"`                          // optional machine-usable code
-	Field    string                 `protobuf:"bytes,4,opt,name=field,proto3" json:"field,omitempty"`
+	Code     string                 `protobuf:"bytes,3,opt,name=code,proto3" json:"code,omitempty"`                          // optional machine-usable code: CONFLICT, MISSING_ENDPOINTS, MISSING_KEY, NOT_LEADER, DB_ERROR, CHUNK_ALREADY_FAILED, ...
+	Field    string                 `protobuf:"bytes,4,opt,name=field,proto3" json:"field,omitempty"`                        // the column the error is about, when there is one (the key column of a MISSING_KEY)
 	// Set only when code is "NOT_LEADER": the server refused the write because it is not the cluster leader, and this is
 	// the address of the leader to send the load to (the one the gRPC trailers carry for the same refusal)
 	LeaderAddress string `protobuf:"bytes,5,opt,name=leader_address,json=leaderAddress,proto3" json:"leader_address,omitempty"`
@@ -4366,12 +4369,16 @@ func (x *InsertError) GetLeaderAddress() string {
 }
 
 type InsertSummary struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	Received        int64                  `protobuf:"varint,1,opt,name=received,proto3" json:"received,omitempty"`
-	Inserted        int64                  `protobuf:"varint,2,opt,name=inserted,proto3" json:"inserted,omitempty"`
-	Updated         int64                  `protobuf:"varint,3,opt,name=updated,proto3" json:"updated,omitempty"`
-	Ignored         int64                  `protobuf:"varint,4,opt,name=ignored,proto3" json:"ignored,omitempty"`
-	Failed          int64                  `protobuf:"varint,5,opt,name=failed,proto3" json:"failed,omitempty"`
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Received int64                  `protobuf:"varint,1,opt,name=received,proto3" json:"received,omitempty"`
+	Inserted int64                  `protobuf:"varint,2,opt,name=inserted,proto3" json:"inserted,omitempty"`
+	Updated  int64                  `protobuf:"varint,3,opt,name=updated,proto3" json:"updated,omitempty"`
+	Ignored  int64                  `protobuf:"varint,4,opt,name=ignored,proto3" json:"ignored,omitempty"`
+	Failed   int64                  `protobuf:"varint,5,opt,name=failed,proto3" json:"failed,omitempty"`
+	// The first failed rows only: at most 1000 row errors and 1 MB of them, each message cut to about 6 KB, so the summary
+	// of a load with many bad rows stays readable by a client with the default 4 MB limit. `failed` counts every failed
+	// row, so `failed` greater than the number of row errors listed means the list was cut. A transaction-level error
+	// (row_index -1) is always listed
 	Errors          []*InsertError         `protobuf:"bytes,6,rep,name=errors,proto3" json:"errors,omitempty"`
 	ExecutionTimeMs int64                  `protobuf:"varint,7,opt,name=execution_time_ms,json=executionTimeMs,proto3" json:"execution_time_ms,omitempty"`
 	StartedAt       *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=started_at,json=startedAt,proto3" json:"started_at,omitempty"`
@@ -4474,8 +4481,13 @@ func (x *InsertSummary) GetFinishedAt() *timestamppb.Timestamp {
 }
 
 type InsertOptions struct {
-	state        protoimpl.MessageState     `protogen:"open.v1"`
-	TargetClass  string                     `protobuf:"bytes,1,opt,name=target_class,json=targetClass,proto3" json:"target_class,omitempty"` // required
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	TargetClass string                 `protobuf:"bytes,1,opt,name=target_class,json=targetClass,proto3" json:"target_class,omitempty"` // required
+	// The columns CONFLICT_UPDATE and CONFLICT_IGNORE match an existing record on. Under those two modes every row must carry a
+	// value for every key column: a row whose key column is absent or null (a GrpcValue with no kind set) can match nothing,
+	// so it is refused with an InsertError of code "MISSING_KEY" whose field names the column, and nothing is written for it,
+	// as a Cypher MERGE on a null property is refused. A composite key with any part null is refused the same way. Without
+	// this the row would be inserted as a keyless record on every send, which a UNIQUE index does not stop (issue #13240).
 	KeyColumns   []string                   `protobuf:"bytes,2,rep,name=key_columns,json=keyColumns,proto3" json:"key_columns,omitempty"`
 	ConflictMode InsertOptions_ConflictMode `protobuf:"varint,3,opt,name=conflict_mode,json=conflictMode,proto3,enum=com.arcadedb.grpc.InsertOptions_ConflictMode" json:"conflict_mode,omitempty"`
 	// Columns to overwrite when CONFLICT_UPDATE matches an existing row. Empty = merge all non-key
@@ -4671,7 +4683,7 @@ type InsertChunk struct {
 	Transaction *TransactionContext  `protobuf:"bytes,4,opt,name=transaction,proto3" json:"transaction,omitempty"`
 	// Streaming envelope
 	SessionId string `protobuf:"bytes,5,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"` // client-generated stable ID
-	ChunkSeq  int64  `protobuf:"varint,6,opt,name=chunk_seq,json=chunkSeq,proto3" json:"chunk_seq,omitempty"`   // 1,2,3,...
+	ChunkSeq  int64  `protobuf:"varint,6,opt,name=chunk_seq,json=chunkSeq,proto3" json:"chunk_seq,omitempty"`   // 1,2,3,... (InsertBidirectional refuses a value below 1 or one that skips ahead and never applies a replay, whether the chunk was applied or failed; InsertStream does not check it)
 	// Payload
 	Rows []*GrpcRecord `protobuf:"bytes,7,rep,name=rows,proto3" json:"rows,omitempty"`
 	// Optional client hint
@@ -5162,12 +5174,15 @@ type BatchAck struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	SessionId string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
 	ChunkSeq  int64                  `protobuf:"varint,2,opt,name=chunk_seq,json=chunkSeq,proto3" json:"chunk_seq,omitempty"`
-	// Tallies for this chunk only
-	Inserted      int64          `protobuf:"varint,3,opt,name=inserted,proto3" json:"inserted,omitempty"`
-	Updated       int64          `protobuf:"varint,4,opt,name=updated,proto3" json:"updated,omitempty"`
-	Ignored       int64          `protobuf:"varint,5,opt,name=ignored,proto3" json:"ignored,omitempty"`
-	Failed        int64          `protobuf:"varint,6,opt,name=failed,proto3" json:"failed,omitempty"`
-	Errors        []*InsertError `protobuf:"bytes,7,rep,name=errors,proto3" json:"errors,omitempty"` // batch-scoped
+	// Tallies for this chunk only. Under PER_BATCH, `failed` of a chunk whose commit failed can exceed the chunk's row count: it
+	// also counts the rows of the lost batch that earlier chunks had acknowledged as inserted
+	Inserted int64 `protobuf:"varint,3,opt,name=inserted,proto3" json:"inserted,omitempty"`
+	Updated  int64 `protobuf:"varint,4,opt,name=updated,proto3" json:"updated,omitempty"`
+	Ignored  int64 `protobuf:"varint,5,opt,name=ignored,proto3" json:"ignored,omitempty"`
+	Failed   int64 `protobuf:"varint,6,opt,name=failed,proto3" json:"failed,omitempty"`
+	// batch-scoped, and bounded like InsertSummary.errors: `failed` greater than the number of row errors listed means
+	// the list was cut
+	Errors        []*InsertError `protobuf:"bytes,7,rep,name=errors,proto3" json:"errors,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }

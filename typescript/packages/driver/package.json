@@ -1,6 +1,6 @@
 {
   "name": "@arcadedb/driver",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "TypeScript/JavaScript HTTP client for ArcadeDB, generated from ArcadeDB's OpenAPI contract.",
   "type": "module",
   "sideEffects": false,
@@ -25,7 +25,7 @@
     "node": ">=20"
   },
   "arcadedb": {
-    "serverVersion": "26.12.1-SNAPSHOT"
+    "serverVersion": "27.1.1-SNAPSHOT"
   },
   "exports": {
     ".": {

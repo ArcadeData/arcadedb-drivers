@@ -1479,7 +1479,7 @@ export interface paths {
         };
         /**
          * Evaluate a PromQL expression at a single instant
-         * @description Evaluates a PromQL expression at one point in time. Compatible with the Prometheus /api/v1/query endpoint, so Grafana's Prometheus data source and promtool can target it directly.
+         * @description Evaluates a PromQL expression at one point in time. Compatible with the Prometheus /api/v1/query endpoint, so Grafana's Prometheus data source and promtool can target it directly. A selector or a range window that would hold more samples than arcadedb.queryMaxHeapElementsAllowedPerOp allows answers 400.
          */
         get: operations["promQLQuery"];
         put?: never;
@@ -1499,7 +1499,7 @@ export interface paths {
         };
         /**
          * Evaluate a PromQL expression over a time range
-         * @description Evaluates a PromQL expression at every step across a range. Compatible with the Prometheus /api/v1/query_range endpoint. 'step' must be positive; a non-positive step answers 400.
+         * @description Evaluates a PromQL expression at every step across a range. Compatible with the Prometheus /api/v1/query_range endpoint. 'step' must be positive; a non-positive step answers 400. As in Prometheus, a range spans at most 11000 steps: a larger one answers 400, as does a range that would hold more points than arcadedb.queryMaxHeapElementsAllowedPerOp allows.
          */
         get: operations["promQLQueryRange"];
         put?: never;
@@ -2302,7 +2302,7 @@ export interface components {
              * @example 100
              */
             limit?: number;
-            /** @description Command parameters. Values may be JSON primitives, arrays, or typed-marker objects: {"$bytes": "<base64>"} for byte[] (standard or URL-safe base64), {"$int8": [v0, v1, ...]} for byte[] from integers in [-128, 127] (used to send INT8-encoded vectors to LSM_VECTOR indexes without a float32 round-trip), {"$date": "2024-01-15"} for a DATE, {"$rid": "#12:0"} for a link to a record rather than its text, {"$decimal": "0.10"} for a DECIMAL with its scale kept rather than a double, {"$datetime": 1700000000123} for a DATETIME from epoch milliseconds, {"$localDateTime": "2024-02-29T13:14:15"}, {"$instant": "2023-11-14T22:13:20.123Z"} and {"$zonedDateTime": "2024-01-01T10:00:00+01:00[Europe/Rome]"} for the date-time types, as ISO-8601 text. A marker that does not decode, or a '$decimal' beyond the limits of a JSON number (1000 characters, an exponent up to 1000), is refused with 400 before the statement runs. */
+            /** @description Command parameters. Values may be JSON primitives, arrays, or typed-marker objects: {"$bytes": "<base64>"} for byte[] (standard or URL-safe base64), {"$int8": [v0, v1, ...]} for byte[] from integers in [-128, 127] (used to send INT8-encoded vectors to LSM_VECTOR indexes without a float32 round-trip), {"$date": "2024-01-15"} for a DATE, {"$rid": "#12:0"} for a link to a record rather than its text, {"$decimal": "0.10"} for a DECIMAL with its scale kept rather than a double, {"$datetime": 1700000000123} for a DATETIME from epoch milliseconds, {"$double": "NaN"}, {"$double": "PosInfinity"}, {"$double": "NegInfinity"} and the same under "$float" for the non-finite DOUBLE and FLOAT values JSON has no number for, {"$localDateTime": "2024-02-29T13:14:15"}, {"$instant": "2023-11-14T22:13:20.123Z"} and {"$zonedDateTime": "2024-01-01T10:00:00+01:00[Europe/Rome]"} for the date-time types, as ISO-8601 text. A marker that does not decode, or a '$decimal' beyond the limits of a JSON number (1000 characters, an exponent up to 1000), is refused with 400 before the statement runs. */
             params?: {
                 [key: string]: unknown;
             };
@@ -2357,7 +2357,7 @@ export interface components {
             databases?: {
                 [key: string]: string[];
             };
-            /** @description User name. Must not be blank and must not start with 'apitoken:', which is the prefix reserved for the synthetic principals API tokens authenticate as. */
+            /** @description User name. Must not be blank and must not start with 'apitoken:', which is the prefix reserved for the synthetic principals API tokens authenticate as. Its length is checked by the server's credentials policy, the same the 'create user' server command applies: 4 to 256 characters by default. */
             name: string;
             /** @description Plaintext password, hashed by the server before it is stored */
             password: string;
@@ -3140,7 +3140,7 @@ export interface components {
              * @example 100
              */
             limit?: number;
-            /** @description Query parameters. Values may be JSON primitives, arrays, or typed-marker objects: {"$bytes": "<base64>"} for byte[] (standard or URL-safe base64), {"$int8": [v0, v1, ...]} for byte[] from integers in [-128, 127] (used to send INT8-encoded vectors to LSM_VECTOR indexes without a float32 round-trip), {"$date": "2024-01-15"} for a DATE, {"$rid": "#12:0"} for a link to a record rather than its text, {"$decimal": "0.10"} for a DECIMAL with its scale kept rather than a double, {"$datetime": 1700000000123} for a DATETIME from epoch milliseconds, {"$localDateTime": "2024-02-29T13:14:15"}, {"$instant": "2023-11-14T22:13:20.123Z"} and {"$zonedDateTime": "2024-01-01T10:00:00+01:00[Europe/Rome]"} for the date-time types, as ISO-8601 text. A marker that does not decode, or a '$decimal' beyond the limits of a JSON number (1000 characters, an exponent up to 1000), is refused with 400 before the statement runs. */
+            /** @description Query parameters. Values may be JSON primitives, arrays, or typed-marker objects: {"$bytes": "<base64>"} for byte[] (standard or URL-safe base64), {"$int8": [v0, v1, ...]} for byte[] from integers in [-128, 127] (used to send INT8-encoded vectors to LSM_VECTOR indexes without a float32 round-trip), {"$date": "2024-01-15"} for a DATE, {"$rid": "#12:0"} for a link to a record rather than its text, {"$decimal": "0.10"} for a DECIMAL with its scale kept rather than a double, {"$datetime": 1700000000123} for a DATETIME from epoch milliseconds, {"$double": "NaN"}, {"$double": "PosInfinity"}, {"$double": "NegInfinity"} and the same under "$float" for the non-finite DOUBLE and FLOAT values JSON has no number for, {"$localDateTime": "2024-02-29T13:14:15"}, {"$instant": "2023-11-14T22:13:20.123Z"} and {"$zonedDateTime": "2024-01-01T10:00:00+01:00[Europe/Rome]"} for the date-time types, as ISO-8601 text. A marker that does not decode, or a '$decimal' beyond the limits of a JSON number (1000 characters, an exponent up to 1000), is refused with 400 before the statement runs. */
             params?: {
                 [key: string]: unknown;
             };
@@ -4611,7 +4611,7 @@ export interface operations {
     executeBatch: {
         parameters: {
             query?: {
-                /** @description Records buffered per GraphBatch flush. Default 100000. */
+                /** @description Records buffered per GraphBatch flush. Default 100000, at most 5000000. */
                 batchSize?: number;
                 /** @description Create edges without their own record. Default false. */
                 lightEdges?: boolean;
@@ -4633,7 +4633,7 @@ export interface operations {
                 commitRetries?: number;
                 /** @description Initial back-off before the first commit retry. Default 1000. */
                 commitRetryDelayMs?: number;
-                /** @description Vertices accumulated before they are created and committed in one transaction. On a replicated database that transaction becomes one Raft entry. Default 10000. */
+                /** @description Vertices accumulated before they are created and committed in one transaction. On a replicated database that transaction becomes one Raft entry. Default 10000, at most 1000000. */
                 vertexBatchSize?: number;
                 /** @description Hint used to pre-size the vertex references, saving the copies of their growth. Only a hint: the payload may carry more. Default 0. */
                 expectedVertexCount?: number;
@@ -4672,6 +4672,8 @@ export interface operations {
          *     The JSON schema below describes ONE LINE: the body is a sequence of them separated by newlines, not a JSON array, and a line that is an array is refused as such.
          *
          *     Properties sit FLAT beside the control keys - {"@type":"vertex","@class":"Person","name":"Alice"} - and are NOT nested under a 'properties' object. The '@' prefix is reserved: a key starting with '@' that is not one of @type, @class, @id, @from or @to is refused with a 400 naming the line, and so is a 'properties' key carrying an object, because both can only ever be a misread of this encoding.
+         *
+         *     JSON has no number for NaN and the infinities, and a bare NaN or Infinity token is read as the STRING of that name. A non-finite DOUBLE or FLOAT property is sent as {"$double": "NaN"}, {"$double": "PosInfinity"}, {"$double": "NegInfinity"} or the same under "$float", alone or as an item of a list or an object, the markers the command parameters take. A marker that does not decode is refused with a 400 naming the line.
          *
          *     The control keys and the '@type' values are matched case-sensitively: '@Type' is not '@type' and is refused as an unknown control key, and 'Vertex' is not 'vertex'. Only the CSV boolean literals 'true' and 'false' are matched ignoring case.
          *
@@ -4876,7 +4878,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Database not found */
+            /** @description Database not found. A session id of a transaction begun on another database also answers 404: the call does not run, and that transaction is left as it was. */
             404: {
                 headers: {
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
@@ -6180,7 +6182,7 @@ export interface operations {
                     /** @description On a replicated (HA) database, the last Raft index this server had applied when it answered. Feed it back as 'X-ArcadeDB-Read-After' on the next request to get read-your-writes consistency from a follower. Sent on an error response too, once the request reached the database: it bookmarks what the server had applied when it refused, which is still a valid barrier for the next read. Absent on a standalone database, on a replicated one that has applied nothing yet, and on a failure that happens before the request reaches the database at all. */
                     "X-ArcadeDB-Commit-Index"?: string;
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
-                    /** @description Present, with the value 'true', only when this request ran inside a transaction named by 'arcadedb-session-id' AND that transaction published a commit while the request was executing - which is what a statement carrying an explicit 'BATCH n' boundary does. It says part of the caller's transaction is already durable and cannot be rolled back, so a client that retries its transaction block on a conflict must NOT replay it: the replay would apply the durable part a second time. Absent on every other response, including one from a request that ran outside a session. */
+                    /** @description Present, with the value 'true', only when this request ran inside a transaction named by 'arcadedb-session-id' AND that transaction published a commit while the request was executing - which is what a statement carrying an explicit 'BATCH n' boundary does - or the request changed the schema, which no rollback takes back. It says part of the caller's transaction is already durable and cannot be rolled back, so a client that retries its transaction block on a conflict must NOT replay it: the replay would apply the durable part a second time. Absent on every other response, including one from a request that ran outside a session. */
                     "arcadedb-session-partial-commit"?: string;
                     [name: string]: unknown;
                 };
@@ -6195,7 +6197,7 @@ export interface operations {
                     /** @description On a replicated (HA) database, the last Raft index this server had applied when it answered. Feed it back as 'X-ArcadeDB-Read-After' on the next request to get read-your-writes consistency from a follower. Sent on an error response too, once the request reached the database: it bookmarks what the server had applied when it refused, which is still a valid barrier for the next read. Absent on a standalone database, on a replicated one that has applied nothing yet, and on a failure that happens before the request reaches the database at all. */
                     "X-ArcadeDB-Commit-Index"?: string;
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
-                    /** @description Present, with the value 'true', only when this request ran inside a transaction named by 'arcadedb-session-id' AND that transaction published a commit while the request was executing - which is what a statement carrying an explicit 'BATCH n' boundary does. It says part of the caller's transaction is already durable and cannot be rolled back, so a client that retries its transaction block on a conflict must NOT replay it: the replay would apply the durable part a second time. Absent on every other response, including one from a request that ran outside a session. */
+                    /** @description Present, with the value 'true', only when this request ran inside a transaction named by 'arcadedb-session-id' AND that transaction published a commit while the request was executing - which is what a statement carrying an explicit 'BATCH n' boundary does - or the request changed the schema, which no rollback takes back. It says part of the caller's transaction is already durable and cannot be rolled back, so a client that retries its transaction block on a conflict must NOT replay it: the replay would apply the durable part a second time. Absent on every other response, including one from a request that ran outside a session. */
                     "arcadedb-session-partial-commit"?: string;
                     [name: string]: unknown;
                 };
@@ -6230,7 +6232,7 @@ export interface operations {
                     /** @description On a replicated (HA) database, the last Raft index this server had applied when it answered. Feed it back as 'X-ArcadeDB-Read-After' on the next request to get read-your-writes consistency from a follower. Sent on an error response too, once the request reached the database: it bookmarks what the server had applied when it refused, which is still a valid barrier for the next read. Absent on a standalone database, on a replicated one that has applied nothing yet, and on a failure that happens before the request reaches the database at all. */
                     "X-ArcadeDB-Commit-Index"?: string;
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
-                    /** @description Present, with the value 'true', only when this request ran inside a transaction named by 'arcadedb-session-id' AND that transaction published a commit while the request was executing - which is what a statement carrying an explicit 'BATCH n' boundary does. It says part of the caller's transaction is already durable and cannot be rolled back, so a client that retries its transaction block on a conflict must NOT replay it: the replay would apply the durable part a second time. Absent on every other response, including one from a request that ran outside a session. */
+                    /** @description Present, with the value 'true', only when this request ran inside a transaction named by 'arcadedb-session-id' AND that transaction published a commit while the request was executing - which is what a statement carrying an explicit 'BATCH n' boundary does - or the request changed the schema, which no rollback takes back. It says part of the caller's transaction is already durable and cannot be rolled back, so a client that retries its transaction block on a conflict must NOT replay it: the replay would apply the durable part a second time. Absent on every other response, including one from a request that ran outside a session. */
                     "arcadedb-session-partial-commit"?: string;
                     [name: string]: unknown;
                 };
@@ -6244,7 +6246,7 @@ export interface operations {
                     /** @description On a replicated (HA) database, the last Raft index this server had applied when it answered. Feed it back as 'X-ArcadeDB-Read-After' on the next request to get read-your-writes consistency from a follower. Sent on an error response too, once the request reached the database: it bookmarks what the server had applied when it refused, which is still a valid barrier for the next read. Absent on a standalone database, on a replicated one that has applied nothing yet, and on a failure that happens before the request reaches the database at all. */
                     "X-ArcadeDB-Commit-Index"?: string;
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
-                    /** @description Present, with the value 'true', only when this request ran inside a transaction named by 'arcadedb-session-id' AND that transaction published a commit while the request was executing - which is what a statement carrying an explicit 'BATCH n' boundary does. It says part of the caller's transaction is already durable and cannot be rolled back, so a client that retries its transaction block on a conflict must NOT replay it: the replay would apply the durable part a second time. Absent on every other response, including one from a request that ran outside a session. */
+                    /** @description Present, with the value 'true', only when this request ran inside a transaction named by 'arcadedb-session-id' AND that transaction published a commit while the request was executing - which is what a statement carrying an explicit 'BATCH n' boundary does - or the request changed the schema, which no rollback takes back. It says part of the caller's transaction is already durable and cannot be rolled back, so a client that retries its transaction block on a conflict must NOT replay it: the replay would apply the durable part a second time. Absent on every other response, including one from a request that ran outside a session. */
                     "arcadedb-session-partial-commit"?: string;
                     [name: string]: unknown;
                 };
@@ -6258,7 +6260,7 @@ export interface operations {
                     /** @description On a replicated (HA) database, the last Raft index this server had applied when it answered. Feed it back as 'X-ArcadeDB-Read-After' on the next request to get read-your-writes consistency from a follower. Sent on an error response too, once the request reached the database: it bookmarks what the server had applied when it refused, which is still a valid barrier for the next read. Absent on a standalone database, on a replicated one that has applied nothing yet, and on a failure that happens before the request reaches the database at all. */
                     "X-ArcadeDB-Commit-Index"?: string;
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
-                    /** @description Present, with the value 'true', only when this request ran inside a transaction named by 'arcadedb-session-id' AND that transaction published a commit while the request was executing - which is what a statement carrying an explicit 'BATCH n' boundary does. It says part of the caller's transaction is already durable and cannot be rolled back, so a client that retries its transaction block on a conflict must NOT replay it: the replay would apply the durable part a second time. Absent on every other response, including one from a request that ran outside a session. */
+                    /** @description Present, with the value 'true', only when this request ran inside a transaction named by 'arcadedb-session-id' AND that transaction published a commit while the request was executing - which is what a statement carrying an explicit 'BATCH n' boundary does - or the request changed the schema, which no rollback takes back. It says part of the caller's transaction is already durable and cannot be rolled back, so a client that retries its transaction block on a conflict must NOT replay it: the replay would apply the durable part a second time. Absent on every other response, including one from a request that ran outside a session. */
                     "arcadedb-session-partial-commit"?: string;
                     [name: string]: unknown;
                 };
@@ -6272,7 +6274,7 @@ export interface operations {
                     /** @description On a replicated (HA) database, the last Raft index this server had applied when it answered. Feed it back as 'X-ArcadeDB-Read-After' on the next request to get read-your-writes consistency from a follower. Sent on an error response too, once the request reached the database: it bookmarks what the server had applied when it refused, which is still a valid barrier for the next read. Absent on a standalone database, on a replicated one that has applied nothing yet, and on a failure that happens before the request reaches the database at all. */
                     "X-ArcadeDB-Commit-Index"?: string;
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
-                    /** @description Present, with the value 'true', only when this request ran inside a transaction named by 'arcadedb-session-id' AND that transaction published a commit while the request was executing - which is what a statement carrying an explicit 'BATCH n' boundary does. It says part of the caller's transaction is already durable and cannot be rolled back, so a client that retries its transaction block on a conflict must NOT replay it: the replay would apply the durable part a second time. Absent on every other response, including one from a request that ran outside a session. */
+                    /** @description Present, with the value 'true', only when this request ran inside a transaction named by 'arcadedb-session-id' AND that transaction published a commit while the request was executing - which is what a statement carrying an explicit 'BATCH n' boundary does - or the request changed the schema, which no rollback takes back. It says part of the caller's transaction is already durable and cannot be rolled back, so a client that retries its transaction block on a conflict must NOT replay it: the replay would apply the durable part a second time. Absent on every other response, including one from a request that ran outside a session. */
                     "arcadedb-session-partial-commit"?: string;
                     [name: string]: unknown;
                 };
@@ -6329,7 +6331,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Database not found, or the session id header names a transaction that no longer resolves ("Remote transaction session not found or expired"): it was rolled back, terminated, expired or never existed, and nothing was committed */
+            /** @description Database not found, or the session id header names a transaction that no longer resolves ("Remote transaction session not found or expired"): it was rolled back, terminated, expired or never existed, and nothing was committed. The same answer for a session id of a transaction begun on another database: nothing was committed, and that transaction is left as it was */
             404: {
                 headers: {
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
@@ -7169,7 +7171,7 @@ export interface operations {
                     /** @description On a replicated (HA) database, the last Raft index this server had applied when it answered. Feed it back as 'X-ArcadeDB-Read-After' on the next request to get read-your-writes consistency from a follower. Sent on an error response too, once the request reached the database: it bookmarks what the server had applied when it refused, which is still a valid barrier for the next read. Absent on a standalone database, on a replicated one that has applied nothing yet, and on a failure that happens before the request reaches the database at all. */
                     "X-ArcadeDB-Commit-Index"?: string;
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
-                    /** @description Present, with the value 'true', only when this request ran inside a transaction named by 'arcadedb-session-id' AND that transaction published a commit while the request was executing - which is what a statement carrying an explicit 'BATCH n' boundary does. It says part of the caller's transaction is already durable and cannot be rolled back, so a client that retries its transaction block on a conflict must NOT replay it: the replay would apply the durable part a second time. Absent on every other response, including one from a request that ran outside a session. */
+                    /** @description Present, with the value 'true', only when this request ran inside a transaction named by 'arcadedb-session-id' AND that transaction published a commit while the request was executing - which is what a statement carrying an explicit 'BATCH n' boundary does - or the request changed the schema, which no rollback takes back. It says part of the caller's transaction is already durable and cannot be rolled back, so a client that retries its transaction block on a conflict must NOT replay it: the replay would apply the durable part a second time. Absent on every other response, including one from a request that ran outside a session. */
                     "arcadedb-session-partial-commit"?: string;
                     [name: string]: unknown;
                 };
@@ -7184,7 +7186,7 @@ export interface operations {
                     /** @description On a replicated (HA) database, the last Raft index this server had applied when it answered. Feed it back as 'X-ArcadeDB-Read-After' on the next request to get read-your-writes consistency from a follower. Sent on an error response too, once the request reached the database: it bookmarks what the server had applied when it refused, which is still a valid barrier for the next read. Absent on a standalone database, on a replicated one that has applied nothing yet, and on a failure that happens before the request reaches the database at all. */
                     "X-ArcadeDB-Commit-Index"?: string;
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
-                    /** @description Present, with the value 'true', only when this request ran inside a transaction named by 'arcadedb-session-id' AND that transaction published a commit while the request was executing - which is what a statement carrying an explicit 'BATCH n' boundary does. It says part of the caller's transaction is already durable and cannot be rolled back, so a client that retries its transaction block on a conflict must NOT replay it: the replay would apply the durable part a second time. Absent on every other response, including one from a request that ran outside a session. */
+                    /** @description Present, with the value 'true', only when this request ran inside a transaction named by 'arcadedb-session-id' AND that transaction published a commit while the request was executing - which is what a statement carrying an explicit 'BATCH n' boundary does - or the request changed the schema, which no rollback takes back. It says part of the caller's transaction is already durable and cannot be rolled back, so a client that retries its transaction block on a conflict must NOT replay it: the replay would apply the durable part a second time. Absent on every other response, including one from a request that ran outside a session. */
                     "arcadedb-session-partial-commit"?: string;
                     [name: string]: unknown;
                 };
@@ -7219,7 +7221,7 @@ export interface operations {
                     /** @description On a replicated (HA) database, the last Raft index this server had applied when it answered. Feed it back as 'X-ArcadeDB-Read-After' on the next request to get read-your-writes consistency from a follower. Sent on an error response too, once the request reached the database: it bookmarks what the server had applied when it refused, which is still a valid barrier for the next read. Absent on a standalone database, on a replicated one that has applied nothing yet, and on a failure that happens before the request reaches the database at all. */
                     "X-ArcadeDB-Commit-Index"?: string;
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
-                    /** @description Present, with the value 'true', only when this request ran inside a transaction named by 'arcadedb-session-id' AND that transaction published a commit while the request was executing - which is what a statement carrying an explicit 'BATCH n' boundary does. It says part of the caller's transaction is already durable and cannot be rolled back, so a client that retries its transaction block on a conflict must NOT replay it: the replay would apply the durable part a second time. Absent on every other response, including one from a request that ran outside a session. */
+                    /** @description Present, with the value 'true', only when this request ran inside a transaction named by 'arcadedb-session-id' AND that transaction published a commit while the request was executing - which is what a statement carrying an explicit 'BATCH n' boundary does - or the request changed the schema, which no rollback takes back. It says part of the caller's transaction is already durable and cannot be rolled back, so a client that retries its transaction block on a conflict must NOT replay it: the replay would apply the durable part a second time. Absent on every other response, including one from a request that ran outside a session. */
                     "arcadedb-session-partial-commit"?: string;
                     [name: string]: unknown;
                 };
@@ -7233,7 +7235,7 @@ export interface operations {
                     /** @description On a replicated (HA) database, the last Raft index this server had applied when it answered. Feed it back as 'X-ArcadeDB-Read-After' on the next request to get read-your-writes consistency from a follower. Sent on an error response too, once the request reached the database: it bookmarks what the server had applied when it refused, which is still a valid barrier for the next read. Absent on a standalone database, on a replicated one that has applied nothing yet, and on a failure that happens before the request reaches the database at all. */
                     "X-ArcadeDB-Commit-Index"?: string;
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
-                    /** @description Present, with the value 'true', only when this request ran inside a transaction named by 'arcadedb-session-id' AND that transaction published a commit while the request was executing - which is what a statement carrying an explicit 'BATCH n' boundary does. It says part of the caller's transaction is already durable and cannot be rolled back, so a client that retries its transaction block on a conflict must NOT replay it: the replay would apply the durable part a second time. Absent on every other response, including one from a request that ran outside a session. */
+                    /** @description Present, with the value 'true', only when this request ran inside a transaction named by 'arcadedb-session-id' AND that transaction published a commit while the request was executing - which is what a statement carrying an explicit 'BATCH n' boundary does - or the request changed the schema, which no rollback takes back. It says part of the caller's transaction is already durable and cannot be rolled back, so a client that retries its transaction block on a conflict must NOT replay it: the replay would apply the durable part a second time. Absent on every other response, including one from a request that ran outside a session. */
                     "arcadedb-session-partial-commit"?: string;
                     [name: string]: unknown;
                 };
@@ -7247,7 +7249,7 @@ export interface operations {
                     /** @description On a replicated (HA) database, the last Raft index this server had applied when it answered. Feed it back as 'X-ArcadeDB-Read-After' on the next request to get read-your-writes consistency from a follower. Sent on an error response too, once the request reached the database: it bookmarks what the server had applied when it refused, which is still a valid barrier for the next read. Absent on a standalone database, on a replicated one that has applied nothing yet, and on a failure that happens before the request reaches the database at all. */
                     "X-ArcadeDB-Commit-Index"?: string;
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
-                    /** @description Present, with the value 'true', only when this request ran inside a transaction named by 'arcadedb-session-id' AND that transaction published a commit while the request was executing - which is what a statement carrying an explicit 'BATCH n' boundary does. It says part of the caller's transaction is already durable and cannot be rolled back, so a client that retries its transaction block on a conflict must NOT replay it: the replay would apply the durable part a second time. Absent on every other response, including one from a request that ran outside a session. */
+                    /** @description Present, with the value 'true', only when this request ran inside a transaction named by 'arcadedb-session-id' AND that transaction published a commit while the request was executing - which is what a statement carrying an explicit 'BATCH n' boundary does - or the request changed the schema, which no rollback takes back. It says part of the caller's transaction is already durable and cannot be rolled back, so a client that retries its transaction block on a conflict must NOT replay it: the replay would apply the durable part a second time. Absent on every other response, including one from a request that ran outside a session. */
                     "arcadedb-session-partial-commit"?: string;
                     [name: string]: unknown;
                 };
@@ -7288,7 +7290,7 @@ export interface operations {
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
                     /** @description Present only when the request named a session id this server could not resolve (committed, rolled back, expired, or owned by another principal). It carries that id reduced to the characters a session id is made of - anything else becomes '?', and an overlong one is truncated - and says this answer was produced OUTSIDE the transaction the caller named rather than inside it. The call is not refused, which is what keeps a read-after-commit and an idempotent retry working; the gRPC TimeSeriesQuery and TimeSeriesLatest RPCs refuse the same case with FAILED_PRECONDITION, following their own protocol's convention. */
                     "arcadedb-session-expired"?: string;
-                    /** @description Present, with the value 'true', only when this request ran inside a transaction named by 'arcadedb-session-id' AND that transaction published a commit while the request was executing - which is what a statement carrying an explicit 'BATCH n' boundary does. It says part of the caller's transaction is already durable and cannot be rolled back, so a client that retries its transaction block on a conflict must NOT replay it: the replay would apply the durable part a second time. Absent on every other response, including one from a request that ran outside a session. */
+                    /** @description Present, with the value 'true', only when this request ran inside a transaction named by 'arcadedb-session-id' AND that transaction published a commit while the request was executing - which is what a statement carrying an explicit 'BATCH n' boundary does - or the request changed the schema, which no rollback takes back. It says part of the caller's transaction is already durable and cannot be rolled back, so a client that retries its transaction block on a conflict must NOT replay it: the replay would apply the durable part a second time. Absent on every other response, including one from a request that ran outside a session. */
                     "arcadedb-session-partial-commit"?: string;
                     [name: string]: unknown;
                 };
@@ -7303,7 +7305,7 @@ export interface operations {
                     /** @description On a replicated (HA) database, the last Raft index this server had applied when it answered. Feed it back as 'X-ArcadeDB-Read-After' on the next request to get read-your-writes consistency from a follower. Sent on an error response too, once the request reached the database: it bookmarks what the server had applied when it refused, which is still a valid barrier for the next read. Absent on a standalone database, on a replicated one that has applied nothing yet, and on a failure that happens before the request reaches the database at all. */
                     "X-ArcadeDB-Commit-Index"?: string;
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
-                    /** @description Present, with the value 'true', only when this request ran inside a transaction named by 'arcadedb-session-id' AND that transaction published a commit while the request was executing - which is what a statement carrying an explicit 'BATCH n' boundary does. It says part of the caller's transaction is already durable and cannot be rolled back, so a client that retries its transaction block on a conflict must NOT replay it: the replay would apply the durable part a second time. Absent on every other response, including one from a request that ran outside a session. */
+                    /** @description Present, with the value 'true', only when this request ran inside a transaction named by 'arcadedb-session-id' AND that transaction published a commit while the request was executing - which is what a statement carrying an explicit 'BATCH n' boundary does - or the request changed the schema, which no rollback takes back. It says part of the caller's transaction is already durable and cannot be rolled back, so a client that retries its transaction block on a conflict must NOT replay it: the replay would apply the durable part a second time. Absent on every other response, including one from a request that ran outside a session. */
                     "arcadedb-session-partial-commit"?: string;
                     [name: string]: unknown;
                 };
@@ -7321,7 +7323,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Database not found */
+            /** @description Database not found. A session id of a transaction begun on another database also answers 404: the call does not run, and that transaction is left as it was. */
             404: {
                 headers: {
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
@@ -7337,7 +7339,7 @@ export interface operations {
                     /** @description On a replicated (HA) database, the last Raft index this server had applied when it answered. Feed it back as 'X-ArcadeDB-Read-After' on the next request to get read-your-writes consistency from a follower. Sent on an error response too, once the request reached the database: it bookmarks what the server had applied when it refused, which is still a valid barrier for the next read. Absent on a standalone database, on a replicated one that has applied nothing yet, and on a failure that happens before the request reaches the database at all. */
                     "X-ArcadeDB-Commit-Index"?: string;
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
-                    /** @description Present, with the value 'true', only when this request ran inside a transaction named by 'arcadedb-session-id' AND that transaction published a commit while the request was executing - which is what a statement carrying an explicit 'BATCH n' boundary does. It says part of the caller's transaction is already durable and cannot be rolled back, so a client that retries its transaction block on a conflict must NOT replay it: the replay would apply the durable part a second time. Absent on every other response, including one from a request that ran outside a session. */
+                    /** @description Present, with the value 'true', only when this request ran inside a transaction named by 'arcadedb-session-id' AND that transaction published a commit while the request was executing - which is what a statement carrying an explicit 'BATCH n' boundary does - or the request changed the schema, which no rollback takes back. It says part of the caller's transaction is already durable and cannot be rolled back, so a client that retries its transaction block on a conflict must NOT replay it: the replay would apply the durable part a second time. Absent on every other response, including one from a request that ran outside a session. */
                     "arcadedb-session-partial-commit"?: string;
                     [name: string]: unknown;
                 };
@@ -7351,7 +7353,7 @@ export interface operations {
                     /** @description On a replicated (HA) database, the last Raft index this server had applied when it answered. Feed it back as 'X-ArcadeDB-Read-After' on the next request to get read-your-writes consistency from a follower. Sent on an error response too, once the request reached the database: it bookmarks what the server had applied when it refused, which is still a valid barrier for the next read. Absent on a standalone database, on a replicated one that has applied nothing yet, and on a failure that happens before the request reaches the database at all. */
                     "X-ArcadeDB-Commit-Index"?: string;
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
-                    /** @description Present, with the value 'true', only when this request ran inside a transaction named by 'arcadedb-session-id' AND that transaction published a commit while the request was executing - which is what a statement carrying an explicit 'BATCH n' boundary does. It says part of the caller's transaction is already durable and cannot be rolled back, so a client that retries its transaction block on a conflict must NOT replay it: the replay would apply the durable part a second time. Absent on every other response, including one from a request that ran outside a session. */
+                    /** @description Present, with the value 'true', only when this request ran inside a transaction named by 'arcadedb-session-id' AND that transaction published a commit while the request was executing - which is what a statement carrying an explicit 'BATCH n' boundary does - or the request changed the schema, which no rollback takes back. It says part of the caller's transaction is already durable and cannot be rolled back, so a client that retries its transaction block on a conflict must NOT replay it: the replay would apply the durable part a second time. Absent on every other response, including one from a request that ran outside a session. */
                     "arcadedb-session-partial-commit"?: string;
                     [name: string]: unknown;
                 };
@@ -7365,7 +7367,7 @@ export interface operations {
                     /** @description On a replicated (HA) database, the last Raft index this server had applied when it answered. Feed it back as 'X-ArcadeDB-Read-After' on the next request to get read-your-writes consistency from a follower. Sent on an error response too, once the request reached the database: it bookmarks what the server had applied when it refused, which is still a valid barrier for the next read. Absent on a standalone database, on a replicated one that has applied nothing yet, and on a failure that happens before the request reaches the database at all. */
                     "X-ArcadeDB-Commit-Index"?: string;
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
-                    /** @description Present, with the value 'true', only when this request ran inside a transaction named by 'arcadedb-session-id' AND that transaction published a commit while the request was executing - which is what a statement carrying an explicit 'BATCH n' boundary does. It says part of the caller's transaction is already durable and cannot be rolled back, so a client that retries its transaction block on a conflict must NOT replay it: the replay would apply the durable part a second time. Absent on every other response, including one from a request that ran outside a session. */
+                    /** @description Present, with the value 'true', only when this request ran inside a transaction named by 'arcadedb-session-id' AND that transaction published a commit while the request was executing - which is what a statement carrying an explicit 'BATCH n' boundary does - or the request changed the schema, which no rollback takes back. It says part of the caller's transaction is already durable and cannot be rolled back, so a client that retries its transaction block on a conflict must NOT replay it: the replay would apply the durable part a second time. Absent on every other response, including one from a request that ran outside a session. */
                     "arcadedb-session-partial-commit"?: string;
                     [name: string]: unknown;
                 };
@@ -7476,7 +7478,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Database not found */
+            /** @description Database not found. A session id of a transaction begun on another database also answers 404: the call does not run, and that transaction is left as it was. */
             404: {
                 headers: {
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
@@ -10440,7 +10442,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Database not found. A session id that no longer resolves is NOT an error here: the read degrades to running outside the transaction and still answers 200, reporting the degrade in the arcadedb-session-expired response header. */
+            /** @description Database not found. A session id that no longer resolves is NOT an error here: the read degrades to running outside the transaction and still answers 200, reporting the degrade in the arcadedb-session-expired response header. A session id of a transaction begun on another database also answers 404: the call does not run, and that transaction is left as it was. */
             404: {
                 headers: {
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
@@ -10521,7 +10523,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Database not found. A session id that no longer resolves is NOT an error here: the read degrades to running outside the transaction and still answers 200, reporting the degrade in the arcadedb-session-expired response header. */
+            /** @description Database not found. A session id that no longer resolves is NOT an error here: the read degrades to running outside the transaction and still answers 200, reporting the degrade in the arcadedb-session-expired response header. A session id of a transaction begun on another database also answers 404: the call does not run, and that transaction is left as it was. */
             404: {
                 headers: {
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
@@ -10609,7 +10611,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Database not found. A session id that no longer resolves is NOT an error here: the read degrades to running outside the transaction and still answers 200, reporting the degrade in the arcadedb-session-expired response header. */
+            /** @description Database not found. A session id that no longer resolves is NOT an error here: the read degrades to running outside the transaction and still answers 200, reporting the degrade in the arcadedb-session-expired response header. A session id of a transaction begun on another database also answers 404: the call does not run, and that transaction is left as it was. */
             404: {
                 headers: {
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
@@ -10706,7 +10708,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Database not found. A session id that no longer resolves is NOT an error here: the read degrades to running outside the transaction and still answers 200, reporting the degrade in the arcadedb-session-expired response header. */
+            /** @description Database not found. A session id that no longer resolves is NOT an error here: the read degrades to running outside the transaction and still answers 200, reporting the degrade in the arcadedb-session-expired response header. A session id of a transaction begun on another database also answers 404: the call does not run, and that transaction is left as it was. */
             404: {
                 headers: {
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
@@ -10794,7 +10796,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Database not found. A session id that no longer resolves is NOT an error here: the read degrades to running outside the transaction and still answers 200, reporting the degrade in the arcadedb-session-expired response header. */
+            /** @description Database not found. A session id that no longer resolves is NOT an error here: the read degrades to running outside the transaction and still answers 200, reporting the degrade in the arcadedb-session-expired response header. A session id of a transaction begun on another database also answers 404: the call does not run, and that transaction is left as it was. */
             404: {
                 headers: {
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
@@ -10875,7 +10877,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Database not found. A session id that no longer resolves is NOT an error here: the read degrades to running outside the transaction and still answers 200, reporting the degrade in the arcadedb-session-expired response header. */
+            /** @description Database not found. A session id that no longer resolves is NOT an error here: the read degrades to running outside the transaction and still answers 200, reporting the degrade in the arcadedb-session-expired response header. A session id of a transaction begun on another database also answers 404: the call does not run, and that transaction is left as it was. */
             404: {
                 headers: {
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
@@ -10963,7 +10965,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Database not found. A session id that no longer resolves is NOT an error here: the read degrades to running outside the transaction and still answers 200, reporting the degrade in the arcadedb-session-expired response header. */
+            /** @description Database not found. A session id that no longer resolves is NOT an error here: the read degrades to running outside the transaction and still answers 200, reporting the degrade in the arcadedb-session-expired response header. A session id of a transaction begun on another database also answers 404: the call does not run, and that transaction is left as it was. */
             404: {
                 headers: {
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
@@ -11055,7 +11057,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Database not found. A session id that no longer resolves is NOT an error here: the read degrades to running outside the transaction and still answers 200, reporting the degrade in the arcadedb-session-expired response header. */
+            /** @description Database not found. A session id that no longer resolves is NOT an error here: the read degrades to running outside the transaction and still answers 200, reporting the degrade in the arcadedb-session-expired response header. A session id of a transaction begun on another database also answers 404: the call does not run, and that transaction is left as it was. */
             404: {
                 headers: {
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
@@ -11143,7 +11145,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Database not found. A session id that no longer resolves is NOT an error here: the read degrades to running outside the transaction and still answers 200, reporting the degrade in the arcadedb-session-expired response header. */
+            /** @description Database not found. A session id that no longer resolves is NOT an error here: the read degrades to running outside the transaction and still answers 200, reporting the degrade in the arcadedb-session-expired response header. A session id of a transaction begun on another database also answers 404: the call does not run, and that transaction is left as it was. */
             404: {
                 headers: {
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
@@ -11231,7 +11233,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Database not found. A session id that no longer resolves is NOT an error here: the read degrades to running outside the transaction and still answers 200, reporting the degrade in the arcadedb-session-expired response header. */
+            /** @description Database not found. A session id that no longer resolves is NOT an error here: the read degrades to running outside the transaction and still answers 200, reporting the degrade in the arcadedb-session-expired response header. A session id of a transaction begun on another database also answers 404: the call does not run, and that transaction is left as it was. */
             404: {
                 headers: {
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
@@ -11445,7 +11447,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Database not found. A session id that no longer resolves is NOT an error here: the read degrades to running outside the transaction and still answers 200, reporting the degrade in the arcadedb-session-expired response header. */
+            /** @description Database not found. A session id that no longer resolves is NOT an error here: the read degrades to running outside the transaction and still answers 200, reporting the degrade in the arcadedb-session-expired response header. A session id of a transaction begun on another database also answers 404: the call does not run, and that transaction is left as it was. */
             404: {
                 headers: {
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
@@ -11666,7 +11668,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Database not found. A session id that no longer resolves is NOT an error here: the read degrades to running outside the transaction and still answers 200, reporting the degrade in the arcadedb-session-expired response header. */
+            /** @description Database not found. A session id that no longer resolves is NOT an error here: the read degrades to running outside the transaction and still answers 200, reporting the degrade in the arcadedb-session-expired response header. A session id of a transaction begun on another database also answers 404: the call does not run, and that transaction is left as it was. */
             404: {
                 headers: {
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
@@ -11765,7 +11767,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Database not found. A session id that no longer resolves is NOT an error here: the read degrades to running outside the transaction and still answers 200, reporting the degrade in the arcadedb-session-expired response header. */
+            /** @description Database not found. A session id that no longer resolves is NOT an error here: the read degrades to running outside the transaction and still answers 200, reporting the degrade in the arcadedb-session-expired response header. A session id of a transaction begun on another database also answers 404: the call does not run, and that transaction is left as it was. */
             404: {
                 headers: {
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
@@ -11864,7 +11866,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Database not found. A session id that no longer resolves is NOT an error here: the read degrades to running outside the transaction and still answers 200, reporting the degrade in the arcadedb-session-expired response header. */
+            /** @description Database not found. A session id that no longer resolves is NOT an error here: the read degrades to running outside the transaction and still answers 200, reporting the degrade in the arcadedb-session-expired response header. A session id of a transaction begun on another database also answers 404: the call does not run, and that transaction is left as it was. */
             404: {
                 headers: {
                     "X-Request-Id": components["headers"]["RequestIdHeader"];

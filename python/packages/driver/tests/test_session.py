@@ -26,7 +26,7 @@ DATABASES = f"{BASE_URL}/api/v1/databases"
 SESSION_TOKEN = "AU-node-6f1c2d3e"
 API_TOKEN = "at-0123456789abcdef"
 HASH = "a" * 64
-DB_LIST = {"user": "root", "version": "26.12.1-SNAPSHOT", "serverName": "s", "result": []}
+DB_LIST = {"user": "root", "version": "27.1.1-SNAPSHOT", "serverName": "s", "result": []}
 
 TOKEN_FIELDS = {
     "name": "ci",

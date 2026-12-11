@@ -980,13 +980,13 @@ absent; it only means "not visible to this caller right now."
 
 ## Contract version and compatibility
 
-This package was generated from `contracts/arcadedb-openapi-26.12.1-SNAPSHOT.json`, recorded in
+This package was generated from `contracts/arcadedb-openapi-27.1.1-SNAPSHOT.json`, recorded in
 `package.json` as `arcadedb.serverVersion`:
 
 ```json
 {
   "arcadedb": {
-    "serverVersion": "26.12.1-SNAPSHOT"
+    "serverVersion": "27.1.1-SNAPSHOT"
   }
 }
 ```
@@ -997,6 +997,7 @@ This package was generated from `contracts/arcadedb-openapi-26.12.1-SNAPSHOT.jso
 | 0.2.0 | 26.10.1 |
 | 0.3.0 | 26.10.2 |
 | 0.4.0 | 26.11.1 |
+| 0.5.0 | 26.12.1 |
 
 The client speaks ArcadeDB's HTTP API as described by that contract. Pointing it at a server on a
 materially different release may work for the endpoints both versions share, but is not tested or

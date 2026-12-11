@@ -158,6 +158,9 @@ class TransactionContext(_message.Message):
     back, every later statement sent to it fails with FAILED_PRECONDITION, CommitTransaction answers committed = false and
     RollbackTransaction ends it. A LookupByRid, UpdateRecord or DeleteRecord of a record that does not exist answers NOT_FOUND
     and leaves the transaction open.
+    The transaction runs in the database it was begun on: the transaction_id alone selects it. A request that carries a
+    transaction_id may leave every database name blank; one that names another database - on the request, here, on
+    InsertOptions or on the first InsertChunk / Start - is refused with INVALID_ARGUMENT and leaves the transaction open.
     """
 
     DESCRIPTOR: _descriptor.Descriptor
@@ -1787,7 +1790,7 @@ class ExecuteCommandResponse(_message.Message):
     success: _builtins.bool
     message: _builtins.str
     affected_records: _builtins.int
-    """server-computed (elements + numeric scalars)"""
+    """server-computed: one per row, or N for the single {count: N} row of an UPDATE or DELETE"""
     execution_time_ms: _builtins.int
     @_builtins.property
     def records(self) -> _containers.RepeatedCompositeFieldContainer[Global___GrpcRecord]:
@@ -2228,8 +2231,9 @@ class InsertError(_message.Message):
     row_index: _builtins.int
     """index within the chunk (or -1 if not applicable)"""
     code: _builtins.str
-    """optional machine-usable code"""
+    """optional machine-usable code: CONFLICT, MISSING_ENDPOINTS, MISSING_KEY, NOT_LEADER, DB_ERROR, CHUNK_ALREADY_FAILED, ..."""
     field: _builtins.str
+    """the column the error is about, when there is one (the key column of a MISSING_KEY)"""
     leader_address: _builtins.str
     """Set only when code is "NOT_LEADER": the server refused the write because it is not the cluster leader, and this is
     the address of the leader to send the load to (the one the gRPC trailers carry for the same refusal)
@@ -2271,7 +2275,13 @@ class InsertSummary(_message.Message):
     failed: _builtins.int
     execution_time_ms: _builtins.int
     @_builtins.property
-    def errors(self) -> _containers.RepeatedCompositeFieldContainer[Global___InsertError]: ...
+    def errors(self) -> _containers.RepeatedCompositeFieldContainer[Global___InsertError]:
+        """The first failed rows only: at most 1000 row errors and 1 MB of them, each message cut to about 6 KB, so the summary
+        of a load with many bad rows stays readable by a client with the default 4 MB limit. `failed` counts every failed
+        row, so `failed` greater than the number of row errors listed means the list was cut. A transaction-level error
+        (row_index -1) is always listed
+        """
+
     @_builtins.property
     def started_at(self) -> _timestamp_pb2.Timestamp: ...
     @_builtins.property
@@ -2310,18 +2320,18 @@ class InsertOptions(_message.Message):
         CONFLICT_ERROR: InsertOptions._ConflictMode.ValueType  # 0
         """default (fail on dup)"""
         CONFLICT_UPDATE: InsertOptions._ConflictMode.ValueType  # 1
-        """upsert/update"""
+        """upsert/update; a row without every key column is refused as MISSING_KEY"""
         CONFLICT_IGNORE: InsertOptions._ConflictMode.ValueType  # 2
-        """drop dup"""
+        """drop dup; a row without every key column is refused as MISSING_KEY"""
         CONFLICT_ABORT: InsertOptions._ConflictMode.ValueType  # 3
 
     class ConflictMode(_ConflictMode, metaclass=_ConflictModeEnumTypeWrapper): ...
     CONFLICT_ERROR: InsertOptions.ConflictMode.ValueType  # 0
     """default (fail on dup)"""
     CONFLICT_UPDATE: InsertOptions.ConflictMode.ValueType  # 1
-    """upsert/update"""
+    """upsert/update; a row without every key column is refused as MISSING_KEY"""
     CONFLICT_IGNORE: InsertOptions.ConflictMode.ValueType  # 2
-    """drop dup"""
+    """drop dup; a row without every key column is refused as MISSING_KEY"""
     CONFLICT_ABORT: InsertOptions.ConflictMode.ValueType  # 3
 
     class _TransactionMode:
@@ -2372,7 +2382,14 @@ class InsertOptions(_message.Message):
     """dry-run (no commit)"""
     database: _builtins.str
     @_builtins.property
-    def key_columns(self) -> _containers.RepeatedScalarFieldContainer[_builtins.str]: ...
+    def key_columns(self) -> _containers.RepeatedScalarFieldContainer[_builtins.str]:
+        """The columns CONFLICT_UPDATE and CONFLICT_IGNORE match an existing record on. Under those two modes every row must carry a
+        value for every key column: a row whose key column is absent or null (a GrpcValue with no kind set) can match nothing,
+        so it is refused with an InsertError of code "MISSING_KEY" whose field names the column, and nothing is written for it,
+        as a Cypher MERGE on a null property is refused. A composite key with any part null is refused the same way. Without
+        this the row would be inserted as a keyless record on every send, which a UNIQUE index does not stop (issue #13240).
+        """
+
     @_builtins.property
     def update_columns_on_conflict(self) -> _containers.RepeatedScalarFieldContainer[_builtins.str]:
         """Columns to overwrite when CONFLICT_UPDATE matches an existing row. Empty = merge all non-key
@@ -2471,7 +2488,7 @@ class InsertChunk(_message.Message):
     client-generated stable ID
     """
     chunk_seq: _builtins.int
-    """1,2,3,..."""
+    """1,2,3,... (InsertBidirectional refuses a value below 1 or one that skips ahead and never applies a replay, whether the chunk was applied or failed; InsertStream does not check it)"""
     last: _builtins.bool
     """Optional client hint"""
     @_builtins.property
@@ -2669,13 +2686,17 @@ class BatchAck(_message.Message):
     session_id: _builtins.str
     chunk_seq: _builtins.int
     inserted: _builtins.int
-    """Tallies for this chunk only"""
+    """Tallies for this chunk only. Under PER_BATCH, `failed` of a chunk whose commit failed can exceed the chunk's row count: it
+    also counts the rows of the lost batch that earlier chunks had acknowledged as inserted
+    """
     updated: _builtins.int
     ignored: _builtins.int
     failed: _builtins.int
     @_builtins.property
     def errors(self) -> _containers.RepeatedCompositeFieldContainer[Global___InsertError]:
-        """batch-scoped"""
+        """batch-scoped, and bounded like InsertSummary.errors: `failed` greater than the number of row errors listed means
+        the list was cut
+        """
 
     def __init__(
         self,

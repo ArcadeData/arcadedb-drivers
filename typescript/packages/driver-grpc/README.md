@@ -669,13 +669,13 @@ client surfaces the error its own transport actually gives it.
 
 ## Contract version and compatibility
 
-This package was generated from `contracts/arcadedb-server-26.12.1-SNAPSHOT.proto`, recorded in
+This package was generated from `contracts/arcadedb-server-27.1.1-SNAPSHOT.proto`, recorded in
 `package.json` as `arcadedb.serverVersion`:
 
 ```json
 {
   "arcadedb": {
-    "serverVersion": "26.12.1-SNAPSHOT"
+    "serverVersion": "27.1.1-SNAPSHOT"
   }
 }
 ```
@@ -686,6 +686,7 @@ This package was generated from `contracts/arcadedb-server-26.12.1-SNAPSHOT.prot
 | 0.2.0 | 26.10.1 |
 | 0.3.0 | 26.10.2 |
 | 0.4.0 | 26.11.1 |
+| 0.5.0 | 26.12.1 |
 
 Pointing it at a server on a materially different release may work for the RPCs both versions
 share, but is not tested or supported.

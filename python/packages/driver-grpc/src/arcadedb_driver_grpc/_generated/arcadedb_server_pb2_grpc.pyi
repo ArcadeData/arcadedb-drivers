@@ -61,6 +61,10 @@ class ArcadeDbServiceStub:
     InsertBidirectional: _grpc.StreamStreamMultiCallable[_arcadedb_server_pb2.InsertRequest, _arcadedb_server_pb2.InsertResponse]
     """InsertBidirectional: Start, then the Chunks (numbered 1, 2, 3, ...), then Commit. A chunk_seq below 1, or one that skips
     ahead of the next due (the one after the last chunk answered, applied or failed), ends the call with INVALID_ARGUMENT.
+    A chunk answered as failed, whole or in part, spends its sequence like an applied one and the session goes on with the next:
+    the rows its BatchAck lists as failed are resent under a new chunk_seq. A replay of a chunk at or below the last one answered
+    applies nothing: it is acknowledged with zero tallies when that chunk was applied, and with a BatchAck that counts its rows
+    as failed, carrying an error with code CHUNK_ALREADY_FAILED, when it had been answered as failed.
     A half-close without Commit ends the call with FAILED_PRECONDITION when a session was open (what it had not committed
     yet is rolled back; a client transaction the stream wrote into is neither committed nor rolled back by the half-close,
     its owner ends it) and with OK when none was
@@ -120,6 +124,10 @@ class ArcadeDbServiceAsyncStub(ArcadeDbServiceStub):
     InsertBidirectional: _aio.StreamStreamMultiCallable[_arcadedb_server_pb2.InsertRequest, _arcadedb_server_pb2.InsertResponse]  # type: ignore[assignment]
     """InsertBidirectional: Start, then the Chunks (numbered 1, 2, 3, ...), then Commit. A chunk_seq below 1, or one that skips
     ahead of the next due (the one after the last chunk answered, applied or failed), ends the call with INVALID_ARGUMENT.
+    A chunk answered as failed, whole or in part, spends its sequence like an applied one and the session goes on with the next:
+    the rows its BatchAck lists as failed are resent under a new chunk_seq. A replay of a chunk at or below the last one answered
+    applies nothing: it is acknowledged with zero tallies when that chunk was applied, and with a BatchAck that counts its rows
+    as failed, carrying an error with code CHUNK_ALREADY_FAILED, when it had been answered as failed.
     A half-close without Commit ends the call with FAILED_PRECONDITION when a session was open (what it had not committed
     yet is rolled back; a client transaction the stream wrote into is neither committed nor rolled back by the half-close,
     its owner ends it) and with OK when none was
@@ -236,6 +244,10 @@ class ArcadeDbServiceServicer(metaclass=_abc_1.ABCMeta):
     ) -> _typing.Union[_abc.Iterator[_arcadedb_server_pb2.InsertResponse], _abc.AsyncIterator[_arcadedb_server_pb2.InsertResponse]]:
         """InsertBidirectional: Start, then the Chunks (numbered 1, 2, 3, ...), then Commit. A chunk_seq below 1, or one that skips
         ahead of the next due (the one after the last chunk answered, applied or failed), ends the call with INVALID_ARGUMENT.
+        A chunk answered as failed, whole or in part, spends its sequence like an applied one and the session goes on with the next:
+        the rows its BatchAck lists as failed are resent under a new chunk_seq. A replay of a chunk at or below the last one answered
+        applies nothing: it is acknowledged with zero tallies when that chunk was applied, and with a BatchAck that counts its rows
+        as failed, carrying an error with code CHUNK_ALREADY_FAILED, when it had been answered as failed.
         A half-close without Commit ends the call with FAILED_PRECONDITION when a session was open (what it had not committed
         yet is rolled back; a client transaction the stream wrote into is neither committed nor rolled back by the half-close,
         its owner ends it) and with OK when none was

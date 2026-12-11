@@ -2231,7 +2231,7 @@ class InsertError(_message.Message):
     row_index: _builtins.int
     """index within the chunk (or -1 if not applicable)"""
     code: _builtins.str
-    """optional machine-usable code: CONFLICT, MISSING_ENDPOINTS, MISSING_KEY, NOT_LEADER, DB_ERROR, ..."""
+    """optional machine-usable code: CONFLICT, MISSING_ENDPOINTS, MISSING_KEY, NOT_LEADER, DB_ERROR, CHUNK_ALREADY_FAILED, ..."""
     field: _builtins.str
     """the column the error is about, when there is one (the key column of a MISSING_KEY)"""
     leader_address: _builtins.str
@@ -2488,7 +2488,7 @@ class InsertChunk(_message.Message):
     client-generated stable ID
     """
     chunk_seq: _builtins.int
-    """1,2,3,... (InsertBidirectional refuses a value below 1 or one that skips ahead, InsertStream does not check it)"""
+    """1,2,3,... (InsertBidirectional refuses a value below 1 or one that skips ahead and never applies a replay, whether the chunk was applied or failed; InsertStream does not check it)"""
     last: _builtins.bool
     """Optional client hint"""
     @_builtins.property
@@ -2686,7 +2686,9 @@ class BatchAck(_message.Message):
     session_id: _builtins.str
     chunk_seq: _builtins.int
     inserted: _builtins.int
-    """Tallies for this chunk only"""
+    """Tallies for this chunk only. Under PER_BATCH, `failed` of a chunk whose commit failed can exceed the chunk's row count: it
+    also counts the rows of the lost batch that earlier chunks had acknowledged as inserted
+    """
     updated: _builtins.int
     ignored: _builtins.int
     failed: _builtins.int

@@ -4294,7 +4294,7 @@ type InsertError struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Message  string                 `protobuf:"bytes,1,opt,name=message,proto3" json:"message,omitempty"`
 	RowIndex int64                  `protobuf:"varint,2,opt,name=row_index,json=rowIndex,proto3" json:"row_index,omitempty"` // index within the chunk (or -1 if not applicable)
-	Code     string                 `protobuf:"bytes,3,opt,name=code,proto3" json:"code,omitempty"`                          // optional machine-usable code: CONFLICT, MISSING_ENDPOINTS, MISSING_KEY, NOT_LEADER, DB_ERROR, ...
+	Code     string                 `protobuf:"bytes,3,opt,name=code,proto3" json:"code,omitempty"`                          // optional machine-usable code: CONFLICT, MISSING_ENDPOINTS, MISSING_KEY, NOT_LEADER, DB_ERROR, CHUNK_ALREADY_FAILED, ...
 	Field    string                 `protobuf:"bytes,4,opt,name=field,proto3" json:"field,omitempty"`                        // the column the error is about, when there is one (the key column of a MISSING_KEY)
 	// Set only when code is "NOT_LEADER": the server refused the write because it is not the cluster leader, and this is
 	// the address of the leader to send the load to (the one the gRPC trailers carry for the same refusal)
@@ -4683,7 +4683,7 @@ type InsertChunk struct {
 	Transaction *TransactionContext  `protobuf:"bytes,4,opt,name=transaction,proto3" json:"transaction,omitempty"`
 	// Streaming envelope
 	SessionId string `protobuf:"bytes,5,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"` // client-generated stable ID
-	ChunkSeq  int64  `protobuf:"varint,6,opt,name=chunk_seq,json=chunkSeq,proto3" json:"chunk_seq,omitempty"`   // 1,2,3,... (InsertBidirectional refuses a value below 1 or one that skips ahead, InsertStream does not check it)
+	ChunkSeq  int64  `protobuf:"varint,6,opt,name=chunk_seq,json=chunkSeq,proto3" json:"chunk_seq,omitempty"`   // 1,2,3,... (InsertBidirectional refuses a value below 1 or one that skips ahead and never applies a replay, whether the chunk was applied or failed; InsertStream does not check it)
 	// Payload
 	Rows []*GrpcRecord `protobuf:"bytes,7,rep,name=rows,proto3" json:"rows,omitempty"`
 	// Optional client hint
@@ -5174,7 +5174,8 @@ type BatchAck struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	SessionId string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
 	ChunkSeq  int64                  `protobuf:"varint,2,opt,name=chunk_seq,json=chunkSeq,proto3" json:"chunk_seq,omitempty"`
-	// Tallies for this chunk only
+	// Tallies for this chunk only. Under PER_BATCH, `failed` of a chunk whose commit failed can exceed the chunk's row count: it
+	// also counts the rows of the lost batch that earlier chunks had acknowledged as inserted
 	Inserted int64 `protobuf:"varint,3,opt,name=inserted,proto3" json:"inserted,omitempty"`
 	Updated  int64 `protobuf:"varint,4,opt,name=updated,proto3" json:"updated,omitempty"`
 	Ignored  int64 `protobuf:"varint,5,opt,name=ignored,proto3" json:"ignored,omitempty"`

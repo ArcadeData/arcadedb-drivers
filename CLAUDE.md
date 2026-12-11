@@ -367,8 +367,8 @@ from this tree rather than in the abstract: `BlueOak-1.0.0` (5 npm dev packages 
 (`typing_extensions`, a runtime dependency of `arcadedb-driver`), `Unlicense` (one npm dev package,
 `tweetnacl`; CLAUDE.md already allowed "CC0/Public Domain" and this is that category under its SPDX
 name), `MPL-2.0` — already allowed upstream for libraries, recorded explicitly here because
-`certifi` makes it a **runtime** dependency (pulled in through `httpx`) rather than the dev-scope
-case ArcadeDB originally blessed; and `MIT-0` ("MIT No Attribution", MIT without its attribution
+`certifi` was a **runtime** dependency while `arcadedb-driver` used `httpx` (`httpx2` uses
+`truststore` instead, so it is dev-scope again, the case ArcadeDB originally blessed); and `MIT-0` ("MIT No Attribution", MIT without its attribution
 clause, so strictly more permissive than the allowed `MIT`), carried by one Go module,
 `github.com/segmentio/asm`, which is reached only through the `buf` code generator in `go/tools` — a
 tool dependency, never shipped to a consumer of either Go module. go-licenses cannot classify MIT-0

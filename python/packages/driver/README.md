@@ -16,8 +16,23 @@ starts the registry publish.
 
 ## Requirements
 
-- Python `>=3.10`.
+- Python `>=3.11`.
 - An ArcadeDB server at or near the version in the compatibility table below.
+
+## Upgrading from the `httpx` releases
+
+This package now sits on [`httpx2`](https://github.com/pydantic/httpx2) (Pydantic's maintained fork of `httpx`) instead of `httpx`. The public methods and their arguments are unchanged, but anything in your code that touches an `httpx` type has to switch to `httpx2`, and the release is breaking for that reason:
+
+| Code written for the `httpx` releases | What happens now | Change |
+| --- | --- | --- |
+| `except httpx.HTTPError:` | A failed connection raises `httpx2.ConnectError`, which `httpx.HTTPError` does not catch | `except httpx2.HTTPError:` |
+| `timeout=httpx.Timeout(5.0)` | `TypeError` | `timeout=httpx2.Timeout(5.0)` |
+| `httpx_args={"transport": httpx.HTTPTransport()}` | `AssertionError` on the call | build the transport with `httpx2` |
+| `raw.set_httpx_client(httpx.Client(...))` | `TypeError` on the next query | pass an `httpx2.Client` |
+| `respx.mock()` around driver calls | Not intercepted, the request goes to the network | add `pytest-httpx2`, import it, and set `respx.mocks.DEFAULT_MOCKER = "httpcore2"` (as `tests/conftest.py` does) |
+| Python 3.10 | Not installable, `httpx2` needs Python 3.11 | use Python `>=3.11` |
+
+The `httpx_args` parameter, the `set_httpx_client` method and the `transport="httpx"` option keep their names. `httpx` is no longer installed with the driver.
 
 ## Installation
 
@@ -185,12 +200,12 @@ the rejection surfaces as an `ArcadeDBError` raised from the server's response (
 local exception before the request is even sent.
 
 You are free to stop early, and that is most of the point of a streaming API. `break`ing out of
-the loop, or calling the generator's `.close()`/`.aclose()`, **closes the response**: `httpx`'s
+the loop, or calling the generator's `.close()`/`.aclose()`, **closes the response**: `httpx2`'s
 `.stream()` context manager lives inside the generator body, so the `GeneratorExit` that
 abandonment throws into the suspended `yield` unwinds through it and releases the connection.
 `@arcadedb/driver` gives the same guarantee through its own idiom, an explicit `reader.cancel()`.
 
-Line splitting is hand-rolled here rather than delegated to `httpx`'s `iter_lines()`, and that is
+Line splitting is hand-rolled here rather than delegated to `httpx2`'s `iter_lines()`, and that is
 load-bearing: `iter_lines()` follows `str.splitlines()`, which breaks on U+0085, U+2028 and U+2029
 as well as `\n` - and all three are legal raw characters inside a JSON string, which ArcadeDB does
 not escape. A record carrying one would be cut in half and surface as a bare `json.JSONDecodeError`
@@ -198,10 +213,10 @@ partway through an otherwise healthy stream. This client splits on `\n` alone, e
 `@arcadedb/driver` does, so such a record arrives intact.
 
 Both the sync and async versions reach the server through the generated `Client`'s own pooled
-`httpx.Client`/`httpx.AsyncClient`, via its `.stream()` context manager, rather than a hand-rolled
-request or a `httpx.Client` of their own; that is what lets them reuse the same base URL, auth
+`httpx2.Client`/`httpx2.AsyncClient`, via its `.stream()` context manager, rather than a hand-rolled
+request or a `httpx2.Client` of their own; that is what lets them reuse the same base URL, auth
 headers, and timeout every other call on this client already goes through. Anyone adding another
-streaming endpoint to this package should do the same rather than standing up a new `httpx.Client`.
+streaming endpoint to this package should do the same rather than standing up a new `httpx2.Client`.
 
 ## Batch loading: `batch_load`/`batch_load_stream`
 
@@ -210,8 +225,8 @@ contract schematizes a single *line* of that payload - `BatchLine`, a union over
 and `BatchEdgeLine` - but not the body, which is a newline-delimited sequence of them; `text/csv`
 has no schema at all. So there is nothing `openapi-python-client` can generate a call from, and -
 like `db.ts.write` above - both `batch_load` and `batch_load_stream` are hand-written, issuing
-their request through the same generated `Client`'s own pooled `httpx.Client`/`httpx.AsyncClient`
-rather than a `httpx.Client` of their own:
+their request through the same generated `Client`'s own pooled `httpx2.Client`/`httpx2.AsyncClient`
+rather than a `httpx2.Client` of their own:
 
 ```python
 from arcadedb_driver import VertexRow, EdgeRow
@@ -353,7 +368,7 @@ The endpoint accepts `application/jsonl`, `application/x-ndjson` and `text/csv`.
 always send `application/x-ndjson` - the contract makes `application/jsonl` identical in meaning,
 so there is nothing to choose between them - and neither exposes CSV. Its dialect is as
 undocumented as the ndjson line format, and a rows-in API has nowhere to put a header row. Convert
-a CSV file into `VertexRow`/`EdgeRow` yourself, or post the bytes through `srv.raw`'s pooled httpx
+a CSV file into `VertexRow`/`EdgeRow` yourself, or post the bytes through `srv.raw`'s pooled httpx2
 client.
 
 ## A duplex insert session: `insert_session`
@@ -461,7 +476,7 @@ Things that look like bugs and are not:
 
 `ArcadeDBServer` and `AsyncArcadeDBServer` expose the same methods; the async one awaits them.
 Both are context managers - `with` for the sync client, `async with` for the async one - because
-each owns an `httpx` client with its own connection pool that must be released. Use the context
+each owns an `httpx2` client with its own connection pool that must be released. Use the context
 manager form where you can; call `close()` (sync) or `await aclose()` (async) yourself otherwise.
 
 ```python
@@ -472,20 +487,20 @@ finally:
     srv.close()
 ```
 
-Both constructors take a `timeout: httpx.Timeout | None = None`, and omitting it disables
-timeouts entirely - it is not "use httpx's default" (5 seconds), it is no timeout at all, because
-in httpx an explicit `timeout=None` means exactly that. This is deliberate: the generated `Client`
+Both constructors take a `timeout: httpx2.Timeout | None = None`, and omitting it disables
+timeouts entirely - it is not "use httpx2's default" (5 seconds), it is no timeout at all, because
+in httpx2 an explicit `timeout=None` means exactly that. This is deliberate: the generated `Client`
 these facades wrap defaults its own timeout to `None` and forwards it the same way, and
 `@arcadedb/driver` has no default timeout either, since `fetch` doesn't have one. Pass an
-`httpx.Timeout` if you want requests bounded:
+`httpx2.Timeout` if you want requests bounded:
 
 ```python
-srv = ArcadeDBServer(base_url="http://localhost:2480", timeout=httpx.Timeout(5.0))
+srv = ArcadeDBServer(base_url="http://localhost:2480", timeout=httpx2.Timeout(5.0))
 ```
 
 `query`, `command`, `query_stream`, `command_stream`, `batch_load` and `batch_load_stream` (sync
 and async) also take a per-call `timeout`, which replaces the client's timeout for that one call: a
-`float` (all four httpx phases), an `httpx.Timeout`, or `None` (no timeout for this call). Omitting
+`float` (all four httpx2 phases), an `httpx2.Timeout`, or `None` (no timeout for this call). Omitting
 it keeps the client's own.
 
 ```python
@@ -494,9 +509,9 @@ db.query(language="sql", command="SELECT FROM Person", timeout=2.0)
 db.batch_load(vertices=[{"type": "Person", "id": "p1"}], timeout=60.0)
 ```
 
-httpx counts a timeout per phase (connect, write, read, pool), not as a deadline for the whole
+httpx2 counts a timeout per phase (connect, write, read, pool), not as a deadline for the whole
 call, so a stream that keeps delivering rows never trips the read timeout. A phase that runs out
-raises `httpx.TimeoutException` (for example `httpx.ReadTimeout`), not `ArcadeDBError`.
+raises `httpx2.TimeoutException` (for example `httpx2.ReadTimeout`), not `ArcadeDBError`.
 
 On a batch load, the buffered `batch_load` answer reports what the load created, so give the read
 timeout room for the server to finish. A load that timed out may have committed some or all of its
@@ -507,7 +522,7 @@ again.
 
 `ArcadeDBServer` takes `transport`: `"httpx"` (the default, unchanged) or `"http.client"`. With
 `"http.client"`, `query`, `command` and the transaction calls (`begin`, `commit`, `rollback`) go over
-persistent `http.client` connections instead of httpx. That removes most of the fixed cost of a call, which
+persistent `http.client` connections instead of httpx2. That removes most of the fixed cost of a call, which
 matters for one-row reads and other small statements; a large result is dominated by the server and the JSON
 decode and gains little (issue #187). The public API, the return types, the exceptions and the answers are the
 same for both transports.
@@ -516,44 +531,44 @@ same for both transports.
 srv = ArcadeDBServer(base_url="http://localhost:2480", transport="http.client")
 ```
 
-- Everything else still goes through httpx, over its own connections: `query_stream`, `command_stream`,
+- Everything else still goes through httpx2, over its own connections: `query_stream`, `command_stream`,
   `batch_load`, `batch_load_stream`, `insert_session`, time series, vector search, administration, sessions and
   `.raw`. One server object holds both. `AsyncArcadeDBServer` has no such option.
 - Threads may share the server object: each concurrent call uses its own connection, and up to 20 idle
-  connections are kept between calls, as httpx keeps. `with_token` carries the option over and `close()` closes
+  connections are kept between calls, as httpx2 keeps. `with_token` carries the option over and `close()` closes
   the connections.
-- The server's `httpx.Timeout` becomes the connect timeout and the read timeout. `http.client` has one socket
+- The server's `httpx2.Timeout` becomes the connect timeout and the read timeout. `http.client` has one socket
   timeout, so the read timeout also bounds each send, and the write and pool timeouts have no effect of their
-  own. A timeout, a refused connection and a dropped connection raise the httpx exceptions the httpx transport
-  raises (`httpx.ReadTimeout`, `httpx.ConnectError`, `httpx.RemoteProtocolError`), and a connection that failed
-  is never reused. A per-call `timeout` of `query` or `command` replaces both for that call, as it does on httpx.
+  own. A timeout, a refused connection and a dropped connection raise the httpx2 exceptions the httpx2 transport
+  raises (`httpx2.ReadTimeout`, `httpx2.ConnectError`, `httpx2.RemoteProtocolError`), and a connection that failed
+  is never reused. A per-call `timeout` of `query` or `command` replaces both for that call, as it does on httpx2.
 - A server may close a connection that sat idle. If that is found out before the server's answer starts, the
   call is sent once more on a new connection, whatever its method. A failure while the answer is being read, a
   timeout, and a failure on a connection opened for that very call are never retried. The retry sends the
   request again, so a statement that the server received and then dropped without answering can run twice on
-  this transport; httpx raises instead.
-- Not applied: proxy settings read from the environment (`HTTP_PROXY` and the like), httpx `event_hooks` and
-  HTTP/2. Redirects are not followed, as with the facade's httpx client. TLS verification uses the same trust
-  store httpx uses, and `verify_ssl=False` turns it off. `Accept-Encoding: gzip, deflate` is sent, as httpx
+  this transport; httpx2 raises instead.
+- Not applied: proxy settings read from the environment (`HTTP_PROXY` and the like), httpx2 `event_hooks` and
+  HTTP/2. Redirects are not followed, as with the facade's httpx2 client. TLS verification uses the same trust
+  store httpx2 uses, and `verify_ssl=False` turns it off. `Accept-Encoding: gzip, deflate` is sent, as httpx2
   sends it, and a gzip or deflate answer is decoded.
 
-### Other httpx options
+### Other httpx2 options
 
 Both constructors take an optional `httpx_args` mapping, forwarded as keyword arguments to the
-`httpx.Client` (sync) or `httpx.AsyncClient` (async) the facade owns. Use it for what the facade has
-no parameter for: connection pool `limits`, a `transport` such as `httpx.HTTPTransport(retries=3)`
+`httpx2.Client` (sync) or `httpx2.AsyncClient` (async) the facade owns. Use it for what the facade has
+no parameter for: connection pool `limits`, a `transport` such as `httpx2.HTTPTransport(retries=3)`
 (connect-level retries only; requests are not retried), `http2`, `proxy` or `event_hooks`. It
 defaults to `None`, which changes nothing. Do not repeat `base_url`, `headers`, `timeout`, `verify` or
 `cookies` in it, since the facade already sets those. `with_token` carries it over to the new server.
-They configure the httpx client only: with `transport="http.client"` they do not apply to `query`, `command` and the transaction
-calls, which no longer go through httpx (see "The `http.client` transport" above).
+They configure the httpx2 client only: with `transport="http.client"` they do not apply to `query`, `command` and the transaction
+calls, which no longer go through httpx2 (see "The `http.client` transport" above).
 
 ```python
 srv = ArcadeDBServer(
     base_url="http://localhost:2480",
     httpx_args={
-        "limits": httpx.Limits(max_connections=50, keepalive_expiry=30.0),
-        "transport": httpx.HTTPTransport(retries=3),
+        "limits": httpx2.Limits(max_connections=50, keepalive_expiry=30.0),
+        "transport": httpx2.HTTPTransport(retries=3),
     },
 )
 ```
@@ -1125,7 +1140,7 @@ model, and it does generate operation functions and response models for them -
 `_generated/api/grafana/query_grafana.py` all exist on disk. But `db.ts.query`, `db.ts.latest`,
 and `db.grafana.query` do not call any of those generated operations - they are hand-written, and
 none of the three generated modules above is imported anywhere outside its own package. Each
-method builds the request URL itself and issues it directly through the same pooled httpx client
+method builds the request URL itself and issues it directly through the same pooled httpx2 client
 the generated operations use (`self._client.get_httpx_client()`, or its async twin), returning the
 parsed JSON body rather than routing the response through a generated model at all.
 

@@ -59,7 +59,7 @@ fails CI.
 
 Two of those four skipped endpoints are wrapped by hand anyway - `facade/timeseries.py`'s `write`
 and `facade/batch.py`'s `batch_load`/`batch_load_stream` - each issuing its request through the
-generated `Client`'s own pooled httpx client, with `_internal/batch_rows.py` owning the ndjson
+generated `Client`'s own pooled httpx2 client, with `_internal/batch_rows.py` owning the ndjson
 line format. The contract now declares that format - `BatchLine`, a union over `BatchVertexLine`
 and `BatchEdgeLine` (ArcadeData/arcadedb#7570) - and it matches what the module emits, but it
 describes ONE LINE rather than the body, so the generator still cannot build the call and `/batch`
@@ -104,7 +104,7 @@ both their sync and async classes side by side. Don't assume "facade/" means syn
 "aio.py" means every async class - check the class name, not the file it happens to be in.
 
 `query()` and `command()` (both facades) are the one place the facade does not call the generated
-`sync_detailed`/`asyncio_detailed`: they send the request through the generated `Client`'s own httpx
+`sync_detailed`/`asyncio_detailed`: they send the request through the generated `Client`'s own httpx2
 client themselves, because a one-row read spent about a third of the call's latency building the
 request model, merging a relative URL with `base_url` on every call, and parsing the response into
 models that `to_envelope` then flattened again. The request is byte for byte the one the generated
@@ -119,11 +119,11 @@ change `query_body`/`command_body` with it; that test fails if the two drift.
 over persistent `http.client` connections instead (`_internal/http_client.py`); `"httpx"` stays the default and
 its code path is untouched. The transport only carries bytes: a plain `200` row result is read by
 `fast_envelope_from_bytes` (the shape checks `fast_envelope` makes, shared), and every other answer becomes an
-`httpx.Response` (`TransportResponse.as_httpx`) and takes the generated `_build_response`, `unwrap` and
+`httpx2.Response` (`TransportResponse.as_httpx`) and takes the generated `_build_response`, `unwrap` and
 `to_envelope`, so errors cannot differ. `HttpClientTransport.call(operation, client, ...)` runs any generated
 operation that way (its `_get_kwargs`, then its `_build_response`), which is how the transaction calls ride it;
-the streams, `batch_load` and the rest stay on httpx on purpose. Socket-layer failures are raised as the httpx
-exceptions httpx raises, so `except httpx.HTTPError` behaves the same for both. `tests/test_http_client_transport.py`
+the streams, `batch_load` and the rest stay on httpx2 on purpose. Socket-layer failures are raised as the httpx2
+exceptions httpx2 raises, so `except httpx2.HTTPError` behaves the same for both. `tests/test_http_client_transport.py`
 runs the same cases against both transports on an in-process fake server and needs no container.
 
 The duplication between the sync and async facades is mechanical and deliberate.
@@ -200,19 +200,19 @@ including why `Health`/`Ready` are deliberately exempt; it is not duplicated her
   same field two different spellings across the package's two error surfaces would be worse than
   one consistently awkward name. See `errors.py`.
 - **Omitting `timeout` disables timeouts entirely.** `ArcadeDBServer.__init__` and
-  `AsyncArcadeDBServer.__init__` both declare `timeout: httpx.Timeout | None = None` and pass it
-  straight to the generated `Client`, which forwards it to `httpx.Client`/`httpx.AsyncClient`. In
-  httpx an explicit `timeout=None` means NO TIMEOUT, not "use httpx's 5-second default" - a caller
+  `AsyncArcadeDBServer.__init__` both declare `timeout: httpx2.Timeout | None = None` and pass it
+  straight to the generated `Client`, which forwards it to `httpx2.Client`/`httpx2.AsyncClient`. In
+  httpx2 an explicit `timeout=None` means NO TIMEOUT, not "use httpx2's 5-second default" - a caller
   who never passes `timeout` gets a client that can hang forever on a stalled connection. This is
   deliberate, not a bug to quietly fix by changing the default: the generated `Client` itself
   defaults `_timeout` to `None` and passes it through the same way, so a facade-only default would
   make `ArcadeDBServer` and `.raw` disagree against the same server, and it preserves parity with
-  `@arcadedb/driver`, where `fetch` has no default timeout either. Pass an `httpx.Timeout` to
+  `@arcadedb/driver`, where `fetch` has no default timeout either. Pass an `httpx2.Timeout` to
   bound requests. `query`, `command`, `query_stream`, `command_stream`, `batch_load` and
-  `batch_load_stream` also take a per-call `timeout` (`_internal/timeout.py`: httpx's
+  `batch_load_stream` also take a per-call `timeout` (`_internal/timeout.py`: httpx2's
   `USE_CLIENT_DEFAULT` by default, forwarded to the request) that replaces the client's value for
-  that call only; the facade maps no httpx timeout error, so a run-out phase raises
-  `httpx.TimeoutException`.
+  that call only; the facade maps no httpx2 timeout error, so a run-out phase raises
+  `httpx2.TimeoutException`.
 - **`auth.py` is three lines where `auth.ts` is sixty; do not port the workaround.** `auth.ts`
   spends most of its length working around `btoa`: it treats input as Latin-1 and throws on
   anything above U+00FF, and a naive `String.fromCharCode(...bytes)` blows the call stack on a
@@ -237,11 +237,11 @@ including why `Health`/`Ready` are deliberately exempt; it is not duplicated her
   the argument: it travels in the query string, and the likely mistake is the plaintext token.
   `create_api_token` refuses a naive `expires_at`, or one at or before the epoch, which the server
   would read as "never expires" (Go only documents that edge). `login_as` posts through the
-  pooled httpx client with a per-request `Authorization` rather than the generated `login`
-  operation: the generated `Client.with_headers` updates the **shared** httpx client's headers in
+  pooled httpx2 client with a per-request `Authorization` rather than the generated `login`
+  operation: the generated `Client.with_headers` updates the **shared** httpx2 client's headers in
   place, which would change the credentials of every later call. Do not route it back.
   `with_token` builds a new server from the stored constructor arguments; unlike Go's, it does not
-  share the connection pool (an httpx client's headers belong to the pool), so the caller closes
+  share the connection pool (an httpx2 client's headers belong to the pool), so the caller closes
   each. The token-carrying dataclasses leave the token out of `repr()`. The statuses measured live
   and pinned by `e2e/test_session.py` are Go's: wrong Basic credentials **401** on login as
   everywhere, like a bad bearer token (403 until ArcadeData/arcadedb#10109), a duplicate API-token
@@ -351,7 +351,7 @@ disagree.
    aggregated one instead of raising. `db.ts.latest` and `db.grafana.query` have no such fallback
    branch and would simply raise `TypeError` on any ordinary response. Consequently `db.ts.query`,
    `db.ts.latest`, and `db.grafana.query` are hand-written: each bypasses the generated response
-   parsing, issues its request directly through the generated client's own pooled httpx client (so
+   parsing, issues its request directly through the generated client's own pooled httpx2 client (so
    auth headers, timeout, and connection pooling still apply), and returns the parsed JSON body as
    `dict[str, Any]`. `db.promql.*` is unaffected - its response schemas do not have this shape, so
    it passes generated request/response models through unaltered like the rest of the data plane.
@@ -366,7 +366,7 @@ disagree.
    this endpoint's 200 response, so the generated model's `from_dict` iterates that string
    character by character as if it were a list of row objects and raises `ValueError`.
    `server_command` (issue #122; the request and response helpers are in `facade/admin.py`)
-   therefore posts through the pooled httpx client directly and returns the parsed body, and
+   therefore posts through the pooled httpx2 client directly and returns the parsed body, and
    `create_database`/`drop_database` go through it; do not route them back through the generated
    `execute_server_command`. `e2e/conftest.py`'s `database` fixture still creates its test
    database the same way by hand (`srv.raw.get_httpx_client().post(...)`), which predates the

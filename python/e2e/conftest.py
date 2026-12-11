@@ -7,7 +7,7 @@ import time
 from collections.abc import Iterator
 from typing import TYPE_CHECKING
 
-import httpx
+import httpx2
 import pytest
 from testcontainers.core.container import DockerContainer
 from testcontainers.core.wait_strategies import LogMessageWaitStrategy
@@ -49,9 +49,9 @@ def _wait_until_ready(base_url: str, timeout: float = 90.0) -> None:
     last: Exception | None = None
     while time.monotonic() < deadline:
         try:
-            if httpx.get(f"{base_url}/api/v1/ready", timeout=5.0).status_code == 204:
+            if httpx2.get(f"{base_url}/api/v1/ready", timeout=5.0).status_code == 204:
                 return
-        except httpx.HTTPError as err:  # the port is not accepting connections yet
+        except httpx2.HTTPError as err:  # the port is not accepting connections yet
             last = err
         time.sleep(1.0)
     raise TimeoutError(f"{base_url} was not ready within {timeout}s") from last
@@ -83,7 +83,7 @@ def database(base_url: str) -> str:
     generic server-command endpoint (POST /api/v1/server), the same one root-only
     administrative commands share.
 
-    Issued through the pooled httpx client rather than the generated
+    Issued through the pooled httpx2 client rather than the generated
     `execute_server_command` operation, deliberately: the contract declares this
     endpoint's 200 response as `QueryResponse` (`result: array`), but the real server
     answers an admin command like `create database` with `{"result": "ok"}` - a
@@ -170,7 +170,7 @@ def grpc_database(grpc_server: tuple[str, str]) -> str:
 
     http_url, _ = grpc_server
     with ArcadeDBServer(base_url=http_url, auth=basic_auth("root", ROOT_PASSWORD)) as srv:
-        # Issued through the pooled httpx client rather than the generated
+        # Issued through the pooled httpx2 client rather than the generated
         # `execute_server_command` operation, for the reason the `database` fixture above
         # documents at length: the contract declares this endpoint's 200 response as
         # `QueryResponse` (`result: array`), but the server answers `create database`
@@ -217,7 +217,7 @@ def ws_server() -> Iterator[str]:
 @pytest.fixture(scope="session")
 def ws_database(ws_server: str) -> str:
     """Creates the `/ws` test database over HTTP (see the `database` fixture for why the pooled
-    httpx client rather than a generated operation)."""
+    httpx2 client rather than a generated operation)."""
     from arcadedb_driver import ArcadeDBServer, basic_auth
 
     with ArcadeDBServer(base_url=ws_server, auth=basic_auth("root", ROOT_PASSWORD)) as srv:

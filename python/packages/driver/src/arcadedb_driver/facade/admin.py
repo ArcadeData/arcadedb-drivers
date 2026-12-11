@@ -10,7 +10,7 @@ build and parse correctly.
 
 Databases have no dedicated endpoint, so `create_database` / `drop_database` send a command
 through `POST /api/v1/server`, and that endpoint is called through the generated client's own
-pooled httpx client rather than the generated `execute_server_command` operation. The contract
+pooled httpx2 client rather than the generated `execute_server_command` operation. The contract
 declares its 200 body as `QueryResponse` with an array `result`, but an administrative command
 answers `{"result": "ok"}`, and the generated `from_dict` iterates that string as if it were a
 list of rows and raises `ValueError` (see `python/CLAUDE.md`, "Two contract defects"). Do not
@@ -22,7 +22,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-import httpx
+import httpx2
 
 from .._generated.models.create_user_request import CreateUserRequest
 from .._generated.models.error_response import ErrorResponse
@@ -51,7 +51,7 @@ def server_command_payload(command: str) -> dict[str, str]:
     return {"command": command, "language": "sql"}
 
 
-def server_command_response(raw: httpx.Response) -> dict[str, Any]:
+def server_command_response(raw: httpx2.Response) -> dict[str, Any]:
     """Raises `ArcadeDBError` unless the server answered 2xx; otherwise returns the parsed JSON
     body unaltered. Bypasses the generated response model - see the module docstring."""
     if not 200 <= raw.status_code < 300:

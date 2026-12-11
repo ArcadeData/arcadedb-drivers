@@ -69,9 +69,9 @@ ALLOWED_IDS = {
     "LGPL-3.0-only",
     "LGPL-3.0-or-later",
     # MPL-2.0 and CDDL, for libraries only, unmodified: file-level weak copyleft that
-    # imposes nothing on a project depending on the library as-is. NOTE that MPL-2.0 is
-    # now a RUNTIME dependency here (certifi, via httpx), not the dev-scope case ArcadeDB
-    # originally blessed - see the spec, section 5.3.
+    # imposes nothing on a project depending on the library as-is. MPL-2.0 was a RUNTIME
+    # dependency here while arcadedb-driver used httpx (certifi); with httpx2 (truststore) it
+    # is back to the dev-scope case ArcadeDB originally blessed - see the spec, section 5.3.
     "MPL-2.0",
     "CDDL-1.0",
     "CDDL-1.1",

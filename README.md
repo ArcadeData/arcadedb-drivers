@@ -20,8 +20,8 @@ if the checked-in generated code and a fresh regeneration disagree.
 Six clients: an HTTP and a gRPC client each for TypeScript, Python and Go. Each links to its
 registry page; the badge shows the version currently on that registry, so this table cannot go
 stale the way a hardcoded number would. Go has no registry: its modules are fetched through the Go
-module proxy and documented on pkg.go.dev, and neither is released yet - both join the lockstep at
-the next release.
+module proxy and documented on pkg.go.dev, and both are released in the lockstep with the others,
+tagged `go/arcadedb/v<version>` and `go/arcadedbgrpc/v<version>`.
 
 | | Package | API | Install |
 |---|---|---|---|

@@ -56,8 +56,9 @@ class ClusterStatusPeersItem:
             exists.
         replication_lag (int | Unset): Entries behind the leader. Absent for the leader's own entry and until a health
             sample exists.
-        replication_rtt_ms (int | Unset): Mean replication round-trip time. Absent when no sample exists.
-        replication_rtt_p99_ms (int | Unset): 99th percentile replication round-trip time. Absent when no sample exists.
+        replication_rtt_ms (float | Unset): Mean replication round-trip time. Absent when no sample exists.
+        replication_rtt_p99_ms (float | Unset): 99th percentile replication round-trip time. Absent when no sample
+            exists.
         version (str | Unset): Server version this peer reported alongside its capabilities. Absent when the answering
             node has no fresh answer from it.
     """
@@ -77,8 +78,8 @@ class ClusterStatusPeersItem:
     next_index: int | Unset = UNSET
     replica_status: str | Unset = UNSET
     replication_lag: int | Unset = UNSET
-    replication_rtt_ms: int | Unset = UNSET
-    replication_rtt_p99_ms: int | Unset = UNSET
+    replication_rtt_ms: float | Unset = UNSET
+    replication_rtt_p99_ms: float | Unset = UNSET
     version: str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 

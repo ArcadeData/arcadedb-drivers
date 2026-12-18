@@ -1556,10 +1556,10 @@ type ClusterStatus struct {
 		ReplicationLag *int `json:"replicationLag,omitempty"`
 
 		// ReplicationRttMs Mean replication round-trip time. Absent when no sample exists.
-		ReplicationRttMs *int `json:"replicationRttMs,omitempty"`
+		ReplicationRttMs *float32 `json:"replicationRttMs,omitempty"`
 
 		// ReplicationRttP99Ms 99th percentile replication round-trip time. Absent when no sample exists.
-		ReplicationRttP99Ms *int `json:"replicationRttP99Ms,omitempty"`
+		ReplicationRttP99Ms *float32 `json:"replicationRttP99Ms,omitempty"`
 
 		// Role LEADER or FOLLOWER
 		Role string `json:"role"`

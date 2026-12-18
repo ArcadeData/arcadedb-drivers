@@ -1353,11 +1353,11 @@
                 },
                 "replicationRttMs": {
                   "description": "Mean replication round-trip time. Absent when no sample exists.",
-                  "type": "integer"
+                  "type": "number"
                 },
                 "replicationRttP99Ms": {
                   "description": "99th percentile replication round-trip time. Absent when no sample exists.",
-                  "type": "integer"
+                  "type": "number"
                 },
                 "role": {
                   "description": "LEADER or FOLLOWER",

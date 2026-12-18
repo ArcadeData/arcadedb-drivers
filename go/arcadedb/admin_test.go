@@ -220,7 +220,9 @@ func TestDropUser(t *testing.T) {
 	if err := srv.DropUser(context.Background(), "a b"); err != nil {
 		t.Fatal(err)
 	}
-	if rec.method != http.MethodDelete || rec.path != "/api/v1/server/users" || rec.rawQuery != "name=a+b" {
+	// oapi-codegen/runtime encodes a space in a query value as %20 (RFC 3986) since v1.10.0,
+	// and as '+' before it; the server decodes either form to the same name.
+	if rec.method != http.MethodDelete || rec.path != "/api/v1/server/users" || rec.rawQuery != "name=a%20b" {
 		t.Fatalf("sent %s %s?%s", rec.method, rec.path, rec.rawQuery)
 	}
 }

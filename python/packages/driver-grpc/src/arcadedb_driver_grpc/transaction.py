@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import contextlib
 import dataclasses
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from types import TracebackType
 from typing import Literal, TypeVar
 
@@ -195,6 +195,7 @@ class TransactionHandle:
         *,
         timeout: float | None = None,
         metadata: Sequence[tuple[str, str | bytes]] | None = None,
+        on_facets: Callable[[messages.GrpcFacets], None] | None = None,
     ) -> Iterator[messages.GrpcRecord]:
         """Streams a bound query's results row by row: `for r in tx.stream_query(...)`.
 
@@ -215,7 +216,7 @@ class TransactionHandle:
         for it, and unable to rebind the call - `database` and `transaction` are request
         fields `_bind` overwrites, not headers.
         """
-        return _stream_query(self._raw, self._bind(request), timeout=timeout, metadata=metadata)
+        return _stream_query(self._raw, self._bind(request), timeout=timeout, metadata=metadata, on_facets=on_facets)
 
     def vector_search(
         self,

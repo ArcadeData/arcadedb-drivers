@@ -1,10 +1,13 @@
+import dataclasses
 import json
+import re
+from pathlib import Path
 from typing import Any
 
 import httpx
 import pytest
 import respx
-from arcadedb_driver import ArcadeDBError, ArcadeDBServer, basic_auth
+from arcadedb_driver import ArcadeDBError, ArcadeDBServer, QueryEnvelope, basic_auth
 
 BASE_URL = "http://db.test"
 
@@ -213,3 +216,37 @@ def test_command_sends_limit_only_when_supplied() -> None:
 
     assert with_limit["limit"] == -1
     assert "limit" not in without
+
+
+FACETS: dict[str, Any] = {
+    "meta": {"exact": True, "patched": 0, "lagMs": 0},
+    "tags": {
+        "source": "scan",
+        "type": "terms",
+        "buckets": [{"value": "a", "count": 1}],
+        "missing": 0,
+        "otherCount": 0,
+    },
+}
+
+
+@pytest.mark.parametrize("extra", [{}, {"explain": EXPLAIN_TEXT}], ids=["fast-path", "generated-parse"])
+@respx.mock
+def test_command_returns_the_facets(extra: dict[str, Any]) -> None:
+    body = {"result": [], "limit": 1, "returned": 0, "truncated": False, "facets": FACETS, **extra}
+    respx.post(f"{BASE_URL}/api/v1/command/mydb").mock(return_value=httpx.Response(200, json=body))
+    with server() as srv:
+        env = srv.db("mydb").command(language="sql", command="SELECT FROM V FACETS tags TERMS")
+
+    assert env.facets == FACETS
+
+
+def test_envelope_surfaces_every_query_response_property_of_the_contract() -> None:
+    # to_envelope copies an explicit list of fields, so a property added by a contract refresh is
+    # silently dropped unless something compares the list with the contract (as `facets` was).
+    contract_file = next((Path(__file__).parents[4] / "contracts").glob("arcadedb-openapi-*.json"))
+    contract = json.loads(contract_file.read_text())
+    declared = contract["components"]["schemas"]["QueryResponse"]["properties"]
+    snake_case = {re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower() for name in declared}
+
+    assert {f.name for f in dataclasses.fields(QueryEnvelope)} == snake_case

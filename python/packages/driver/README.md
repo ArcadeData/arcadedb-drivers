@@ -101,7 +101,12 @@ class QueryEnvelope:
     truncated: bool
     explain: str | None = None
     explain_plan: dict[str, Any] | None = None
+    facets: dict[str, Any] | None = None  # SELECT ... FACETS only
 ```
+
+`facets` holds the counts of a `SELECT ... FACETS` statement, one entry per facet alias plus
+`meta`, counted over every match rather than the `LIMIT` page. On the streaming methods they arrive
+on the trailer, as `event.stats.facets`.
 
 `truncated` is `True` when the server's serializer hit its row cap while a query still had more rows
 to write - `result` is then a partial answer, not a short-but-complete one. A caller that reads

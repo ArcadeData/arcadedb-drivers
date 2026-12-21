@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import importlib.metadata
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from types import TracebackType
 from typing import Any
 
@@ -120,6 +120,7 @@ class ArcadeDBGrpcClient:
         *,
         timeout: float | None = None,
         metadata: Sequence[tuple[str, str | bytes]] | None = None,
+        on_facets: Callable[[messages.GrpcFacets], None] | None = None,
     ) -> Iterator[messages.GrpcRecord]:
         """Streams a query's results row by row, flattening the wire batching.
 
@@ -136,7 +137,7 @@ class ArcadeDBGrpcClient:
         `metadata` is per-call gRPC metadata, appended to the headers the channel's auth
         interceptor adds rather than replacing them.
         """
-        return _stream_query(self.raw, request, timeout=timeout, metadata=metadata)
+        return _stream_query(self.raw, request, timeout=timeout, metadata=metadata, on_facets=on_facets)
 
     def insert_stream(
         self,

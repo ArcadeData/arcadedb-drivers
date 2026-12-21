@@ -28,6 +28,20 @@ def test_an_empty_stream_yields_nothing_rather_than_raising(
         assert list(client.stream_query(messages.StreamQueryRequest(database="db", query="SELECT 1"))) == []
 
 
+def test_the_terminal_batch_facets_reach_on_facets(
+    fake_server: tuple[str, RecordingServicer],
+) -> None:
+    target, servicer = fake_server
+    servicer.stream_batches = [["#1:0"]]
+    servicer.stream_facets = messages.GrpcFacets(exact=True, patched=1)
+    seen: list[messages.GrpcFacets] = []
+    with create_client(target) as client:
+        request = messages.StreamQueryRequest(database="db", query="SELECT FROM V FACETS tags TERMS")
+        rids = [r.rid for r in client.stream_query(request, on_facets=seen.append)]
+    assert rids == ["#1:0"]
+    assert seen == [servicer.stream_facets]
+
+
 def test_retrieval_mode_and_batch_size_pass_through_untouched(
     fake_server: tuple[str, RecordingServicer],
 ) -> None:

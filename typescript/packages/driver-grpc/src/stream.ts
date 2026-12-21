@@ -22,6 +22,7 @@ type RawClient = Client<typeof ArcadeDbService>;
 
 type GrpcRecordInit = MessageInitShape<typeof GrpcRecordSchema>;
 type QueryResult = MessageShape<typeof QueryResultSchema>;
+type Facets = NonNullable<QueryResult["facets"]>;
 type InsertSummary = MessageShape<typeof InsertSummarySchema>;
 type InsertChunkInit = MessageInitShape<typeof InsertChunkSchema>;
 type TimeSeriesWriteChunkInit = MessageInitShape<typeof TimeSeriesWriteChunkSchema>;
@@ -36,6 +37,16 @@ type TimeSeriesQueryResult = MessageShape<typeof TimeSeriesQueryResultSchema>;
  */
 export type StreamQueryRequestInit = MessageInitShape<typeof StreamQueryRequestSchema>;
 
+/** Call options of `streamQuery`: Connect's `CallOptions` plus `onFacets`. */
+export type StreamQueryCallOptions = CallOptions & {
+  /**
+   * Receives the facets of a `SELECT ... FACETS` query. They travel on the terminal batch, not on
+   * a row: the server sends them on the terminal batch, so this fires after the last row. Not
+   * called for other queries.
+   */
+  onFacets?: (facets: Facets) => void;
+};
+
 /**
  * Wraps `ArcadeDbService.StreamQuery` (server-streaming): iterates the server's stream of
  * `QueryResult` batches and yields each `GrpcRecord` row individually, flattening the batching
@@ -45,10 +56,12 @@ export type StreamQueryRequestInit = MessageInitShape<typeof StreamQueryRequestS
 export function createStreamQuery(raw: Pick<RawClient, "streamQuery">) {
   return async function* streamQuery(
     request: StreamQueryRequestInit,
-    options?: CallOptions,
+    options?: StreamQueryCallOptions,
   ): AsyncGenerator<QueryResult["records"][number], void, undefined> {
-    for await (const result of raw.streamQuery(request, options)) {
+    const { onFacets, ...callOptions } = options ?? {};
+    for await (const result of raw.streamQuery(request, options ? callOptions : undefined)) {
       yield* result.records;
+      if (result.facets) onFacets?.(result.facets);
     }
   };
 }

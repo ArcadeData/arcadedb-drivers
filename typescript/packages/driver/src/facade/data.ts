@@ -125,6 +125,11 @@ export type QueryEnvelope<T = unknown> = {
   explain?: string;
   /** The same plan in structured form. Present exactly when `explain` is. */
   explainPlan?: Record<string, unknown>;
+  /**
+   * The facets of a `SELECT ... FACETS` statement: one entry per facet alias, plus `meta`. They
+   * count every match, not only the rows a `LIMIT` returned. Present exactly when the server sent them.
+   */
+  facets?: components["schemas"]["Facets"];
 };
 
 type QueryResponse = components["schemas"]["QueryResponse"];
@@ -194,6 +199,7 @@ function toEnvelope<T>(data: QueryResponse): QueryEnvelope<T> {
     truncated: data.truncated ?? false,
     ...(data.explain !== undefined ? { explain: data.explain } : {}),
     ...(data.explainPlan !== undefined ? { explainPlan: data.explainPlan } : {}),
+    ...(data.facets !== undefined ? { facets: data.facets } : {}),
   };
 }
 

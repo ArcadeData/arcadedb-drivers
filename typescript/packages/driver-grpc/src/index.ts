@@ -13,6 +13,7 @@ export type { GrpcTransportOptions } from "@connectrpc/connect-node";
 export type {
   InsertStreamRequest,
   StreamQueryRequestInit,
+  StreamQueryCallOptions,
   TimeSeriesQueryRequestInit,
   TimeSeriesWriteStreamRequest,
 } from "./stream.js";

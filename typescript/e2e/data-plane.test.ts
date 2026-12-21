@@ -548,3 +548,15 @@ describe("transaction isolationLevel against a real server", () => {
     });
   }
 });
+
+describe("facets", () => {
+  it("come back with the rows of a SELECT ... FACETS command", async () => {
+    const db = rootServer.db(DB_NAME);
+    await db.command({ language: "sql", command: "CREATE DOCUMENT TYPE Faceted" });
+    await db.command({ language: "sql", command: "INSERT INTO Faceted SET tag = 'a'" });
+
+    const envelope = await db.command({ language: "sql", command: "SELECT FROM Faceted FACETS tag TERMS" });
+
+    expect(envelope.facets?.tag).toMatchObject({ buckets: [{ value: "a", count: 1 }] });
+  });
+});

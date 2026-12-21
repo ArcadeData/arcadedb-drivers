@@ -41,7 +41,8 @@ export type StreamQueryRequestInit = MessageInitShape<typeof StreamQueryRequestS
 export type StreamQueryCallOptions = CallOptions & {
   /**
    * Receives the facets of a `SELECT ... FACETS` query. They travel on the terminal batch, not on
-   * a row, so this fires once, after the last row has been yielded. Not called for other queries.
+   * a row: the server sends them on the terminal batch, so this fires after the last row. Not
+   * called for other queries.
    */
   onFacets?: (facets: Facets) => void;
 };
@@ -58,7 +59,7 @@ export function createStreamQuery(raw: Pick<RawClient, "streamQuery">) {
     options?: StreamQueryCallOptions,
   ): AsyncGenerator<QueryResult["records"][number], void, undefined> {
     const { onFacets, ...callOptions } = options ?? {};
-    for await (const result of raw.streamQuery(request, options && callOptions)) {
+    for await (const result of raw.streamQuery(request, options ? callOptions : undefined)) {
       yield* result.records;
       if (result.facets) onFacets?.(result.facets);
     }

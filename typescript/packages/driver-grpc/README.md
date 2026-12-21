@@ -166,7 +166,7 @@ for await (const row of grpc.streamQuery(request, { onFacets: (f) => (facets = f
 The unary `executeQuery` and `executeCommand` carry them as `response.facets`.
 
 `streamQuery` flattens the server's stream of row batches into one row at a time, so the calling
-code never has to unwrap `QueryResult.records` itself. That is the only thing it does - it does
+code never has to unwrap `QueryResult.records` itself. Apart from that and `onFacets` it adds nothing - it does
 not choose `retrievalMode` or `batchSize` for you. `retrievalMode` is deliberately the caller's
 choice, because the three modes the `.proto` contract defines differ materially in memory and
 consistency behavior:

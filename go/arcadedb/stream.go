@@ -12,11 +12,13 @@ import (
 )
 
 // StreamStats is the trailer of a complete stream: the same limit, returned and truncated
-// the buffered QueryEnvelope reports. As there, an omitted limit reads as -1 (uncapped).
+// the buffered QueryEnvelope reports. As there, an omitted limit reads as -1 (uncapped),
+// and Facets is nil unless the statement asked for facets.
 type StreamStats struct {
 	Limit     int
 	Returned  int
 	Truncated bool
+	Facets    map[string]any
 }
 
 // StreamEvent is one event of a stream: exactly one of Record and Stats is set. An in-band
@@ -110,6 +112,8 @@ type statsWire struct {
 	Limit     *int `json:"limit"`
 	Returned  int  `json:"returned"`
 	Truncated bool `json:"truncated"`
+
+	Facets map[string]any `json:"facets"`
 }
 
 type eventWire struct {
@@ -128,7 +132,7 @@ func decodeStreamLine(line []byte, requestID string) (StreamEvent, bool, error) 
 	case w.Error != nil:
 		return StreamEvent{}, true, streamError(w.Error, requestID)
 	case w.Stats != nil:
-		s := &StreamStats{Limit: -1, Returned: w.Stats.Returned, Truncated: w.Stats.Truncated}
+		s := &StreamStats{Limit: -1, Returned: w.Stats.Returned, Truncated: w.Stats.Truncated, Facets: w.Stats.Facets}
 		if w.Stats.Limit != nil {
 			s.Limit = *w.Stats.Limit
 		}

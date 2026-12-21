@@ -113,8 +113,13 @@ type QueryEnvelope struct {
 	Truncated   bool
 	Explain     string
 	ExplainPlan map[string]any
+	Facets      map[string]any // SELECT ... FACETS only
 }
 ```
+
+`Facets` (`map[string]any`, nil unless asked for) holds the counts of a `SELECT ... FACETS`
+statement, one entry per facet alias plus `meta`, counted over every match rather than the `LIMIT`
+page. On the streaming methods they arrive on the trailer, as `ev.Stats.Facets`.
 
 `Truncated` is `true` when the server's serializer hit its row cap while the query still had rows to
 write: `Result` is then a partial answer, not a short-but-complete one, and the two are

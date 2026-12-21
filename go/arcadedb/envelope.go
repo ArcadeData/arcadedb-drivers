@@ -50,6 +50,10 @@ const (
 // and is not repeated as a row, so an empty Result there does not mean "no rows matched".
 // They are plain values rather than pointers for the reason the other fields are: Explain
 // is "" and ExplainPlan nil when the server sent no plan, and a real plan is never empty.
+//
+// Facets holds the counts of a SELECT ... FACETS statement, one entry per facet alias plus
+// "meta", counted over every match rather than the LIMIT page. It is nil when the statement
+// asked for none.
 type QueryEnvelope struct {
 	Result      []map[string]any
 	Limit       int
@@ -57,6 +61,7 @@ type QueryEnvelope struct {
 	Truncated   bool
 	Explain     string
 	ExplainPlan map[string]any
+	Facets      map[string]any
 }
 
 // QueryOption tunes a Query or QueryStream call. WithLimit and WithQueryTag are QueryOptions.
@@ -218,6 +223,12 @@ func envelopeFromBody(typed *generated.QueryResponse, body []byte) (QueryEnvelop
 	_ = json.Unmarshal(body, &present)
 	if _, ok := present["limit"]; !ok {
 		env.Limit = -1
+	}
+	// From the raw body, like Result's rows: plain JSON values, not the generated unions.
+	if raw, ok := present["facets"]; ok {
+		if err := json.Unmarshal(raw, &env.Facets); err != nil {
+			return QueryEnvelope{}, fmt.Errorf("arcadedb: decode facets: %w", err)
+		}
 	}
 	return env, nil
 }

@@ -114,6 +114,28 @@ func TestGrpcStreamQuery(t *testing.T) {
 	}
 }
 
+func TestGrpcStreamQueryFacets(t *testing.T) {
+	db := newGrpcDatabase(t)
+	c := newGrpcClient(t, db)
+	for _, command := range []string{"CREATE DOCUMENT TYPE Faceted", "INSERT INTO Faceted SET tag = 'a'"} {
+		if _, err := c.Raw().ExecuteCommand(context.Background(), &generated.ExecuteCommandRequest{
+			Database: db, Language: "sql", Command: command,
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var seen []*generated.GrpcFacets
+	req := &generated.StreamQueryRequest{Database: db, Language: "sql", Query: "SELECT FROM Faceted FACETS tag TERMS"}
+	for _, err := range c.StreamQuery(context.Background(), req, arcadedbgrpc.OnFacets(func(f *generated.GrpcFacets) { seen = append(seen, f) })) {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(seen) != 1 || seen[0].GetResults()["tag"] == nil {
+		t.Fatalf("facets = %v", seen)
+	}
+}
+
 // Options leaves database unset and the client no longer mirrors Database into it, so the
 // database reaches the server on the first chunk only. A server that ignored it
 // (ArcadeData/arcadedb#6597, fixed in 26.9.1) would answer received=3, inserted=0 with no

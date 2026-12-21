@@ -634,3 +634,17 @@ version on a path without the `/v2`.
 ## License
 
 Apache-2.0.
+
+## Facets of a streaming query
+
+A `SELECT ... FACETS` query sends its facet counts on the terminal batch, not on a record. Pass
+`OnFacets` to receive them; it is called once, after the last record:
+
+```go
+var facets *generated.GrpcFacets
+for rec, err := range client.StreamQuery(ctx, req, arcadedbgrpc.OnFacets(func(f *generated.GrpcFacets) { facets = f })) {
+	// records
+}
+```
+
+The unary `ExecuteQuery` and `ExecuteCommand` calls carry them on the response.

@@ -86,6 +86,10 @@ class QueryEnvelope:
     one and because the fallbacks cost nothing if a later contract loosens the list
     again; nobody should go looking for the code path that triggers them today.
 
+    `facets` holds the counts of a `SELECT ... FACETS` statement, one entry per facet
+    alias plus `meta`, counted over every match rather than the `LIMIT` page. It is
+    `None` when the statement asked for none.
+
     `explain` and `explain_plan` carry the execution plan of an EXPLAIN or PROFILE
     statement, or of any statement run with `profileExecution`: `explain` as indented
     text, one line per step, and `explain_plan` as the same plan in structured form.
@@ -100,6 +104,7 @@ class QueryEnvelope:
     truncated: bool
     explain: str | None = None
     explain_plan: dict[str, Any] | None = None
+    facets: dict[str, Any] | None = None
 
 
 def to_envelope(data: QueryResponse) -> QueryEnvelope:
@@ -147,6 +152,7 @@ def to_envelope(data: QueryResponse) -> QueryEnvelope:
         truncated=_or(data.truncated, False),
         explain=_or(data.explain, None),
         explain_plan=None if isinstance(data.explain_plan, Unset) else data.explain_plan.to_dict(),
+        facets=None if isinstance(data.facets, Unset) else data.facets.to_dict(),
     )
 
 
@@ -374,4 +380,7 @@ def _envelope_from_json(data: Any) -> QueryEnvelope | None:
     for row in rows:
         if type(row) is not dict:
             return None
-    return QueryEnvelope(result=rows, limit=limit, returned=returned, truncated=truncated)
+    facets = data.get("facets")
+    if facets is not None and type(facets) is not dict:
+        return None
+    return QueryEnvelope(result=rows, limit=limit, returned=returned, truncated=truncated, facets=facets)

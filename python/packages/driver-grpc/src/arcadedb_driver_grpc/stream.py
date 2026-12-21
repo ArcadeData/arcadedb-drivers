@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import uuid
-from collections.abc import AsyncIterable, Iterable, Iterator, Sequence
+from collections.abc import AsyncIterable, Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 
 from ._generated import arcadedb_server_pb2 as messages
@@ -47,6 +47,7 @@ def stream_query(
     *,
     timeout: float | None = None,
     metadata: Sequence[tuple[str, str | bytes]] | None = None,
+    on_facets: Callable[[messages.GrpcFacets], None] | None = None,
 ) -> Iterator[messages.GrpcRecord]:
     """Streams a query's results row by row.
 
@@ -58,12 +59,17 @@ def stream_query(
     MATERIALIZE_ALL and PAGED have materially different memory and consistency behaviour
     that only the caller can judge.
 
+    `on_facets` receives the facets of a `SELECT ... FACETS` query. They travel on the
+    terminal batch, not on a row, so it is called once, after the last row.
+
     `timeout` and `metadata` are forwarded to the stub call as given. `metadata` is
     per-call gRPC metadata, APPENDED to whatever the channel's auth interceptor adds
     (see `auth.py`) - never a substitute for channel auth.
     """
     for result in raw.StreamQuery(request, timeout=timeout, metadata=_as_metadata(metadata)):
         yield from result.records
+        if on_facets is not None and result.HasField("facets"):
+            on_facets(result.facets)
 
 
 def time_series_query(

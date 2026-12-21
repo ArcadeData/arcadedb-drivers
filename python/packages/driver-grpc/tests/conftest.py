@@ -63,6 +63,7 @@ class RecordingServicer(pb2_grpc.ArcadeDbServiceServicer):
         self.commit_raises = False
         self.rollback_raises = False
         self.stream_batches: list[list[str]] = [["a", "b"], ["c"]]
+        self.stream_facets: pb2.GrpcFacets | None = None
         self.ts_summary = pb2.TimeSeriesWriteSummary()
         self.ts_query_results: list[pb2.TimeSeriesQueryResult] = []
         self.ts_latest_response = pb2.TimeSeriesLatestResponse()
@@ -78,6 +79,8 @@ class RecordingServicer(pb2_grpc.ArcadeDbServiceServicer):
         self.stream_query_requests.append(request)
         for batch in self.stream_batches:
             yield pb2.QueryResult(records=[pb2.GrpcRecord(rid=rid) for rid in batch])
+        if self.stream_facets is not None:
+            yield pb2.QueryResult(is_last_batch=True, facets=self.stream_facets)
 
     def ExecuteCommand(
         self, request: pb2.ExecuteCommandRequest, context: grpc.ServicerContext

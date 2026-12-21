@@ -15,7 +15,7 @@ from __future__ import annotations
 import contextlib
 import dataclasses
 import uuid
-from collections.abc import AsyncGenerator, AsyncIterable, AsyncIterator, Iterable, Sequence
+from collections.abc import AsyncGenerator, AsyncIterable, AsyncIterator, Callable, Iterable, Sequence
 from types import TracebackType
 from typing import TYPE_CHECKING, Any, TypeVar
 
@@ -76,6 +76,7 @@ async def _stream_query(
     *,
     timeout: float | None = None,
     metadata: Sequence[tuple[str, str | bytes]] | None = None,
+    on_facets: Callable[[messages.GrpcFacets], None] | None = None,
 ) -> AsyncIterator[messages.GrpcRecord]:
     """Streams a query's results row by row.
 
@@ -94,6 +95,8 @@ async def _stream_query(
     async for result in raw.StreamQuery(request, timeout=timeout, metadata=metadata):
         for record in result.records:
             yield record
+        if on_facets is not None and result.HasField("facets"):
+            on_facets(result.facets)
 
 
 async def _time_series_query(
@@ -435,6 +438,7 @@ class AsyncTransactionHandle:
         *,
         timeout: float | None = None,
         metadata: Sequence[tuple[str, str | bytes]] | None = None,
+        on_facets: Callable[[messages.GrpcFacets], None] | None = None,
     ) -> AsyncIterator[messages.GrpcRecord]:
         """Streams a bound query's results row by row: `async for r in tx.stream_query(...)`.
 
@@ -447,7 +451,7 @@ class AsyncTransactionHandle:
         for it, and unable to rebind the call - `database` and `transaction` are request
         fields `_bind` overwrites, not headers.
         """
-        return _stream_query(self._raw, self._bind(request), timeout=timeout, metadata=metadata)
+        return _stream_query(self._raw, self._bind(request), timeout=timeout, metadata=metadata, on_facets=on_facets)
 
     async def vector_search(
         self,
@@ -761,6 +765,7 @@ class AsyncArcadeDBGrpcClient:
         *,
         timeout: float | None = None,
         metadata: Sequence[tuple[str, str | bytes]] | None = None,
+        on_facets: Callable[[messages.GrpcFacets], None] | None = None,
     ) -> AsyncIterator[messages.GrpcRecord]:
         """Streams a query's results row by row, flattening the wire batching.
 
@@ -774,7 +779,7 @@ class AsyncArcadeDBGrpcClient:
         `metadata` is per-call gRPC metadata, appended to the headers the channel's auth
         interceptor adds rather than replacing them.
         """
-        return _stream_query(self.raw, request, timeout=timeout, metadata=metadata)
+        return _stream_query(self.raw, request, timeout=timeout, metadata=metadata, on_facets=on_facets)
 
     async def insert_stream(
         self,

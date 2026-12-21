@@ -57,8 +57,8 @@ func OnFacets(fn func(*generated.GrpcFacets)) grpc.CallOption {
 
 // StreamQuery runs a streaming query and yields its records one at a time, flattening the
 // server's QueryResult batches; batch boundaries, TotalRecordsInBatch and IsLastBatch are
-// not surfaced (the terminal batch's facets reach OnFacets). req is sent as given, so RetrievalMode and BatchSize take effect on the
-// server.
+// not surfaced (the terminal batch's facets reach OnFacets). req is sent as given, so
+// RetrievalMode and BatchSize take effect on the server.
 //
 // The returned iterator is lazy and re-rangeable: nothing is sent until the first
 // iteration, and each range issues a new RPC (re-running the query). Breaking out of the

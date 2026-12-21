@@ -381,4 +381,6 @@ def _envelope_from_json(data: Any) -> QueryEnvelope | None:
         if type(row) is not dict:
             return None
     facets = data.get("facets")
+    if facets is not None and type(facets) is not dict:
+        return None
     return QueryEnvelope(result=rows, limit=limit, returned=returned, truncated=truncated, facets=facets)

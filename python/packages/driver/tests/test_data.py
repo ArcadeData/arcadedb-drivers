@@ -8,6 +8,7 @@ import httpx
 import pytest
 import respx
 from arcadedb_driver import ArcadeDBError, ArcadeDBServer, QueryEnvelope, basic_auth
+from arcadedb_driver.facade.data import fast_envelope_from_bytes
 
 BASE_URL = "http://db.test"
 
@@ -250,3 +251,9 @@ def test_envelope_surfaces_every_query_response_property_of_the_contract() -> No
     snake_case = {re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower() for name in declared}
 
     assert {f.name for f in dataclasses.fields(QueryEnvelope)} == snake_case
+
+
+def test_fast_path_leaves_malformed_facets_to_the_generated_parse() -> None:
+    body = {"result": [], "limit": 1, "returned": 0, "truncated": False, "facets": "not an object"}
+
+    assert fast_envelope_from_bytes(200, json.dumps(body).encode()) is None

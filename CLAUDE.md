@@ -305,7 +305,11 @@ a `oneOf` with no discriminator, so both generated `As...` accessors "succeed" o
   failing that case closed would deadlock every such PR, since nothing re-fires the workflow once
   the approval is in. The merge is pinned to the commit the guard inspected
   (`--match-head-commit`), so a Dependabot force-push mid-run fails the run rather than merging a
-  commit no guard saw.
+  commit no guard saw. The check gate skips this workflow's own runs, which are in the rollup it
+  reads and would otherwise always count as still running. The merge step uses the
+  `DEPENDABOT_MERGE_TOKEN` secret when it exists and `GITHUB_TOKEN` when it does not:
+  `GITHUB_TOKEN` cannot merge a change under `.github/workflows/`, so a github-actions bump needs
+  a GitHub App token or PAT with the Workflows permission.
 - `claude.yml` — answers an `@claude` mention on an issue, a PR review, or a review comment. Ported
   from ArcadeData/arcadedb and deliberately kept byte-identical to its copy there, so a fix to one
   can be copied to the other without a merge. Its tool allow-list is read-only `gh` plus

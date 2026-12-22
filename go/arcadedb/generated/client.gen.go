@@ -2857,8 +2857,23 @@ type SecuritySeedResponse struct {
 
 // ServerCommandResponse Answer of a server command
 type ServerCommandResponse struct {
-	// Result What the command answered. "ok" for the commands that only act; the names of the databases for 'list databases'; RunningQuery rows for 'list queries'; TransactionSession rows for 'list transactions'; one TerminationStatus for 'terminate query' and 'terminate transaction'; an array of them for 'terminate queries tag'; an object for the commands that report one, such as 'get server events'.
+	// BackupFile 'trigger backup' only: the path of the archive on the node that wrote it
+	BackupFile *string `json:"backupFile,omitempty"`
+
+	// FileName 'trigger backup' only: the name of the archive
+	FileName *string `json:"fileName,omitempty"`
+
+	// Result What the command answered. "ok" for the commands that only act; the names of the databases for 'list databases'; RunningQuery rows for 'list queries'; TransactionSession rows for 'list transactions'; one TerminationStatus for 'terminate query' and 'terminate transaction'; an array of them for 'terminate queries tag'; an object for the commands that report one, such as 'get server events'
 	Result ServerCommandResponse_Result `json:"result"`
+
+	// Server 'trigger backup' only: the name of the node that wrote the archive. The archive is downloaded from that node with GET /api/v1/server/backups/{database}/{archive}. During a rolling upgrade a leader of an older version answers none of 'server', 'fileName', 'size' and 'sha256': a client that gets no 'server' must not guess the node
+	Server *string `json:"server,omitempty"`
+
+	// Sha256 'trigger backup' only: the SHA-256 of the archive, 64 lowercase hex characters, when the backup recorded one
+	Sha256 *string `json:"sha256,omitempty"`
+
+	// Size 'trigger backup' only: the size of the archive in bytes, when known
+	Size *int `json:"size,omitempty"`
 }
 
 // ServerCommandResponseResult0 "ok"
@@ -2879,7 +2894,7 @@ type ServerCommandResponseResult5 = []TerminationStatus
 // ServerCommandResponseResult6 The report of a command that answers one, such as 'get server events'
 type ServerCommandResponseResult6 map[string]interface{}
 
-// ServerCommandResponse_Result What the command answered. "ok" for the commands that only act; the names of the databases for 'list databases'; RunningQuery rows for 'list queries'; TransactionSession rows for 'list transactions'; one TerminationStatus for 'terminate query' and 'terminate transaction'; an array of them for 'terminate queries tag'; an object for the commands that report one, such as 'get server events'.
+// ServerCommandResponse_Result What the command answered. "ok" for the commands that only act; the names of the databases for 'list databases'; RunningQuery rows for 'list queries'; TransactionSession rows for 'list transactions'; one TerminationStatus for 'terminate query' and 'terminate transaction'; an array of them for 'terminate queries tag'; an object for the commands that report one, such as 'get server events'
 type ServerCommandResponse_Result struct {
 	union json.RawMessage
 }
@@ -3857,6 +3872,15 @@ type DeleteApiTokenParams struct {
 type CreateApiTokenParams struct {
 	// XRequestId Correlation id, echoed on the response and logged with the request. On this POST route it also makes a retry safe to send verbatim: a successful (2xx) response is kept for up to the milliseconds set by the 'arcadedb.ha.idempotencyCacheTtlMs' server setting, keyed by this id together with the method, path, database and body and bound to the authenticated user, and an identical retry is answered from it instead of executing again. The cache is also bounded by entry count and total size, so under pressure a completed response can be evicted before its TTL, and a retry then executes again. A failed request is not kept, so its retry executes afresh. While the first request is still executing, an identical retry waits briefly for it and then answers 409 with Retry-After rather than executing a second time. Not replayed: a request inside a client-managed transaction (it carries 'arcadedb- session-id'), a request asking for an NDJSON stream, and a response larger than the bytes set by the 'arcadedb.ha.idempotencyCacheMaxBodyBytes' server setting. A restore or import asked for as an SSE stream is replayed as a one-event stream carrying its 'completed' event. Use a new id for every distinct request.
 	XRequestId *RequestIdParam `json:"X-Request-Id,omitempty"`
+}
+
+// DownloadBackupArchiveParams defines parameters for DownloadBackupArchive.
+type DownloadBackupArchiveParams struct {
+	// Range One byte range of the archive: 'bytes=first-last', 'bytes=first-' or 'bytes=-suffixLength'
+	Range *string `json:"Range,omitempty"`
+
+	// IfRange The 'ETag' of the archive the first part of the download came from. The range is honored only if it is the 'ETag' of this archive, otherwise the whole archive is answered
+	IfRange *string `json:"If-Range,omitempty"`
 }
 
 // DeleteGroupParams defines parameters for DeleteGroup.
@@ -6360,6 +6384,20 @@ type ClientInterface interface {
 	// Corresponds with POST /api/v1/server/api-tokens (the `CreateApiToken` operationId).
 	CreateApiToken(ctx context.Context, params *CreateApiTokenParams, body CreateApiTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// DeleteBackupArchive Delete a backup archive
+	//
+	// Root only. The node that is asked serves its own archives and never forwards the request to the leader: an archive is on the node that wrote it, which the answer of the 'trigger backup' command names in 'server'. The archive is addressed by the database name and the file name that 'trigger backup' and 'list backups' report. A name that is not a plain '.zip' file name, an archive that does not exist, and an archive that is a symbolic link are all answered 404 the same way.Removes the archive and its SHA-256 file. The archive decides the answer: if only the SHA-256 file cannot be removed, the answer is still 200 and the log of the server says so.
+	//
+	// Corresponds with DELETE /api/v1/server/backups/{database}/{archive} (the `DeleteBackupArchive` operationId).
+	DeleteBackupArchive(ctx context.Context, database string, archive string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DownloadBackupArchive Download a backup archive
+	//
+	// Root only. The node that is asked serves its own archives and never forwards the request to the leader: an archive is on the node that wrote it, which the answer of the 'trigger backup' command names in 'server'. The archive is addressed by the database name and the file name that 'trigger backup' and 'list backups' report. A name that is not a plain '.zip' file name, an archive that does not exist, and an archive that is a symbolic link are all answered 404 the same way.The body is the zip file, streamed without being held in memory. Its length is announced before the first byte, so a transfer that stops early is a broken connection, never a short answer that looks complete. One byte range is supported for a client that resumes a download ('Range', optionally with 'If-Range'); several ranges, a malformed 'Range' and an 'If-Range' that is not the 'ETag' of this archive answer 200 with the whole archive. A range that selects no byte of the archive answers 416. 'ETag' is the SHA-256 of the archive in double quotes, present only when the backup recorded one (an archive written by an older server has none). Clients should verify the SHA-256 of what they downloaded against it.
+	//
+	// Corresponds with GET /api/v1/server/backups/{database}/{archive} (the `DownloadBackupArchive` operationId).
+	DownloadBackupArchive(ctx context.Context, database string, archive string, params *DownloadBackupArchiveParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// DeleteGroup Delete group
 	//
 	// Deletes a security group (root only). On an HA cluster a follower forwards the request to the leader.
@@ -6835,7 +6873,7 @@ type ClientInterface interface {
 	//
 	// Ingests one or more samples expressed in InfluxDB Line Protocol. The measurement name selects the time-series type, tags select the series, and fields carry the values.
 	//
-	// The body may be gzip-compressed by sending Content-Encoding: gzip, in which case it is bounded twice: by arcadedb.server.httpBodyContentMaxSize on the wire, and by arcadedb.server.httpBodyContentDecompressedMaxSize once decoded. A body that decodes past the second answers 413 naming that setting and the ceiling. A fully accepted request answers 204 with no body; a request whose samples could not all be applied answers 400 with the counts of what was written and dropped, so a client can tell a total rejection from a partial one.
+	// The body may be gzip-compressed by sending Content-Encoding: gzip, in which case it is bounded twice: by arcadedb.server.httpBodyContentMaxSize on the wire, and by arcadedb.server.httpBodyContentDecompressedMaxSize once decoded. A body that decodes past the second answers 413 naming that setting and the ceiling. gzip is the only coding decoded: a body declaring any other Content-Encoding, or gzip more than once, answers 415 and nothing of it is ingested. A fully accepted request answers 204 with no body; a request whose samples could not all be applied answers 400 with the counts of what was written and dropped, so a client can tell a total rejection from a partial one.
 	//
 	// An ingest is NOT atomic, with this request or with any transaction around it. Each measurement's batch commits its own storage transaction as it is appended, so a failure part-way leaves the measurements before it durable - which is what those counts report - and a rollback of the transaction named by 'arcadedb-session-id' does not take the appended samples back. Retry the dropped measurements rather than the whole body: the samples already written stay written. The same applies to INSERT INTO a TIMESERIES type through /api/v1/command/{database}.
 	//
@@ -6848,7 +6886,7 @@ type ClientInterface interface {
 	//
 	// Ingests one or more samples expressed in InfluxDB Line Protocol. The measurement name selects the time-series type, tags select the series, and fields carry the values.
 	//
-	// The body may be gzip-compressed by sending Content-Encoding: gzip, in which case it is bounded twice: by arcadedb.server.httpBodyContentMaxSize on the wire, and by arcadedb.server.httpBodyContentDecompressedMaxSize once decoded. A body that decodes past the second answers 413 naming that setting and the ceiling. A fully accepted request answers 204 with no body; a request whose samples could not all be applied answers 400 with the counts of what was written and dropped, so a client can tell a total rejection from a partial one.
+	// The body may be gzip-compressed by sending Content-Encoding: gzip, in which case it is bounded twice: by arcadedb.server.httpBodyContentMaxSize on the wire, and by arcadedb.server.httpBodyContentDecompressedMaxSize once decoded. A body that decodes past the second answers 413 naming that setting and the ceiling. gzip is the only coding decoded: a body declaring any other Content-Encoding, or gzip more than once, answers 415 and nothing of it is ingested. A fully accepted request answers 204 with no body; a request whose samples could not all be applied answers 400 with the counts of what was written and dropped, so a client can tell a total rejection from a partial one.
 	//
 	// An ingest is NOT atomic, with this request or with any transaction around it. Each measurement's batch commits its own storage transaction as it is appended, so a failure part-way leaves the measurements before it durable - which is what those counts report - and a rollback of the transaction named by 'arcadedb-session-id' does not take the appended samples back. Retry the dropped measurements rather than the whole body: the samples already written stay written. The same applies to INSERT INTO a TIMESERIES type through /api/v1/command/{database}.
 	//
@@ -8201,6 +8239,40 @@ func (c *Client) CreateApiToken(ctx context.Context, params *CreateApiTokenParam
 	return c.Client.Do(req)
 }
 
+// DeleteBackupArchive Delete a backup archive
+//
+// Root only. The node that is asked serves its own archives and never forwards the request to the leader: an archive is on the node that wrote it, which the answer of the 'trigger backup' command names in 'server'. The archive is addressed by the database name and the file name that 'trigger backup' and 'list backups' report. A name that is not a plain '.zip' file name, an archive that does not exist, and an archive that is a symbolic link are all answered 404 the same way.Removes the archive and its SHA-256 file. The archive decides the answer: if only the SHA-256 file cannot be removed, the answer is still 200 and the log of the server says so.
+//
+// Corresponds with DELETE /api/v1/server/backups/{database}/{archive} (the `DeleteBackupArchive` operationId).
+func (c *Client) DeleteBackupArchive(ctx context.Context, database string, archive string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteBackupArchiveRequest(c.Server, database, archive)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DownloadBackupArchive Download a backup archive
+//
+// Root only. The node that is asked serves its own archives and never forwards the request to the leader: an archive is on the node that wrote it, which the answer of the 'trigger backup' command names in 'server'. The archive is addressed by the database name and the file name that 'trigger backup' and 'list backups' report. A name that is not a plain '.zip' file name, an archive that does not exist, and an archive that is a symbolic link are all answered 404 the same way.The body is the zip file, streamed without being held in memory. Its length is announced before the first byte, so a transfer that stops early is a broken connection, never a short answer that looks complete. One byte range is supported for a client that resumes a download ('Range', optionally with 'If-Range'); several ranges, a malformed 'Range' and an 'If-Range' that is not the 'ETag' of this archive answer 200 with the whole archive. A range that selects no byte of the archive answers 416. 'ETag' is the SHA-256 of the archive in double quotes, present only when the backup recorded one (an archive written by an older server has none). Clients should verify the SHA-256 of what they downloaded against it.
+//
+// Corresponds with GET /api/v1/server/backups/{database}/{archive} (the `DownloadBackupArchive` operationId).
+func (c *Client) DownloadBackupArchive(ctx context.Context, database string, archive string, params *DownloadBackupArchiveParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDownloadBackupArchiveRequest(c.Server, database, archive, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // DeleteGroup Delete group
 //
 // Deletes a security group (root only). On an HA cluster a follower forwards the request to the leader.
@@ -9246,7 +9318,7 @@ func (c *Client) QueryTimeSeries(ctx context.Context, database string, params *Q
 //
 // Ingests one or more samples expressed in InfluxDB Line Protocol. The measurement name selects the time-series type, tags select the series, and fields carry the values.
 //
-// The body may be gzip-compressed by sending Content-Encoding: gzip, in which case it is bounded twice: by arcadedb.server.httpBodyContentMaxSize on the wire, and by arcadedb.server.httpBodyContentDecompressedMaxSize once decoded. A body that decodes past the second answers 413 naming that setting and the ceiling. A fully accepted request answers 204 with no body; a request whose samples could not all be applied answers 400 with the counts of what was written and dropped, so a client can tell a total rejection from a partial one.
+// The body may be gzip-compressed by sending Content-Encoding: gzip, in which case it is bounded twice: by arcadedb.server.httpBodyContentMaxSize on the wire, and by arcadedb.server.httpBodyContentDecompressedMaxSize once decoded. A body that decodes past the second answers 413 naming that setting and the ceiling. gzip is the only coding decoded: a body declaring any other Content-Encoding, or gzip more than once, answers 415 and nothing of it is ingested. A fully accepted request answers 204 with no body; a request whose samples could not all be applied answers 400 with the counts of what was written and dropped, so a client can tell a total rejection from a partial one.
 //
 // An ingest is NOT atomic, with this request or with any transaction around it. Each measurement's batch commits its own storage transaction as it is appended, so a failure part-way leaves the measurements before it durable - which is what those counts report - and a rollback of the transaction named by 'arcadedb-session-id' does not take the appended samples back. Retry the dropped measurements rather than the whole body: the samples already written stay written. The same applies to INSERT INTO a TIMESERIES type through /api/v1/command/{database}.
 //
@@ -9269,7 +9341,7 @@ func (c *Client) WriteTimeSeriesWithBody(ctx context.Context, database string, p
 //
 // Ingests one or more samples expressed in InfluxDB Line Protocol. The measurement name selects the time-series type, tags select the series, and fields carry the values.
 //
-// The body may be gzip-compressed by sending Content-Encoding: gzip, in which case it is bounded twice: by arcadedb.server.httpBodyContentMaxSize on the wire, and by arcadedb.server.httpBodyContentDecompressedMaxSize once decoded. A body that decodes past the second answers 413 naming that setting and the ceiling. A fully accepted request answers 204 with no body; a request whose samples could not all be applied answers 400 with the counts of what was written and dropped, so a client can tell a total rejection from a partial one.
+// The body may be gzip-compressed by sending Content-Encoding: gzip, in which case it is bounded twice: by arcadedb.server.httpBodyContentMaxSize on the wire, and by arcadedb.server.httpBodyContentDecompressedMaxSize once decoded. A body that decodes past the second answers 413 naming that setting and the ceiling. gzip is the only coding decoded: a body declaring any other Content-Encoding, or gzip more than once, answers 415 and nothing of it is ingested. A fully accepted request answers 204 with no body; a request whose samples could not all be applied answers 400 with the counts of what was written and dropped, so a client can tell a total rejection from a partial one.
 //
 // An ingest is NOT atomic, with this request or with any transaction around it. Each measurement's batch commits its own storage transaction as it is appended, so a failure part-way leaves the measurements before it durable - which is what those counts report - and a rollback of the transaction named by 'arcadedb-session-id' does not take the appended samples back. Retry the dropped measurements rather than the whole body: the samples already written stay written. The same applies to INSERT INTO a TIMESERIES type through /api/v1/command/{database}.
 //
@@ -12087,6 +12159,114 @@ func NewCreateApiTokenRequestWithBody(server string, params *CreateApiTokenParam
 			}
 
 			req.Header.Set("X-Request-Id", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewDeleteBackupArchiveRequest constructs an http.Request for the DeleteBackupArchive method
+func NewDeleteBackupArchiveRequest(server string, database string, archive string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "database", database, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "archive", archive, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/server/backups/%s/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewDownloadBackupArchiveRequest constructs an http.Request for the DownloadBackupArchive method
+func NewDownloadBackupArchiveRequest(server string, database string, archive string, params *DownloadBackupArchiveParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "database", database, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "archive", archive, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/server/backups/%s/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		if params.Range != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Range", *params.Range, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("Range", headerParam0)
+		}
+
+		if params.IfRange != nil {
+			var headerParam1 string
+
+			headerParam1, err = runtime.StyleParamWithOptions("simple", false, "If-Range", *params.IfRange, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("If-Range", headerParam1)
 		}
 
 	}
@@ -15420,6 +15600,24 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /api/v1/server/api-tokens (the `CreateApiToken` operationId).
 	CreateApiTokenWithResponse(ctx context.Context, params *CreateApiTokenParams, body CreateApiTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateApiTokenResp, error)
 
+	// DeleteBackupArchiveWithResponse Delete a backup archive
+	//
+	// Root only. The node that is asked serves its own archives and never forwards the request to the leader: an archive is on the node that wrote it, which the answer of the 'trigger backup' command names in 'server'. The archive is addressed by the database name and the file name that 'trigger backup' and 'list backups' report. A name that is not a plain '.zip' file name, an archive that does not exist, and an archive that is a symbolic link are all answered 404 the same way.Removes the archive and its SHA-256 file. The archive decides the answer: if only the SHA-256 file cannot be removed, the answer is still 200 and the log of the server says so.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /api/v1/server/backups/{database}/{archive} (the `DeleteBackupArchive` operationId).
+	DeleteBackupArchiveWithResponse(ctx context.Context, database string, archive string, reqEditors ...RequestEditorFn) (*DeleteBackupArchiveResp, error)
+
+	// DownloadBackupArchiveWithResponse Download a backup archive
+	//
+	// Root only. The node that is asked serves its own archives and never forwards the request to the leader: an archive is on the node that wrote it, which the answer of the 'trigger backup' command names in 'server'. The archive is addressed by the database name and the file name that 'trigger backup' and 'list backups' report. A name that is not a plain '.zip' file name, an archive that does not exist, and an archive that is a symbolic link are all answered 404 the same way.The body is the zip file, streamed without being held in memory. Its length is announced before the first byte, so a transfer that stops early is a broken connection, never a short answer that looks complete. One byte range is supported for a client that resumes a download ('Range', optionally with 'If-Range'); several ranges, a malformed 'Range' and an 'If-Range' that is not the 'ETag' of this archive answer 200 with the whole archive. A range that selects no byte of the archive answers 416. 'ETag' is the SHA-256 of the archive in double quotes, present only when the backup recorded one (an archive written by an older server has none). Clients should verify the SHA-256 of what they downloaded against it.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/server/backups/{database}/{archive} (the `DownloadBackupArchive` operationId).
+	DownloadBackupArchiveWithResponse(ctx context.Context, database string, archive string, params *DownloadBackupArchiveParams, reqEditors ...RequestEditorFn) (*DownloadBackupArchiveResp, error)
+
 	// DeleteGroupWithResponse Delete group
 	//
 	// Deletes a security group (root only). On an HA cluster a follower forwards the request to the leader.
@@ -15941,7 +16139,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Ingests one or more samples expressed in InfluxDB Line Protocol. The measurement name selects the time-series type, tags select the series, and fields carry the values.
 	//
-	// The body may be gzip-compressed by sending Content-Encoding: gzip, in which case it is bounded twice: by arcadedb.server.httpBodyContentMaxSize on the wire, and by arcadedb.server.httpBodyContentDecompressedMaxSize once decoded. A body that decodes past the second answers 413 naming that setting and the ceiling. A fully accepted request answers 204 with no body; a request whose samples could not all be applied answers 400 with the counts of what was written and dropped, so a client can tell a total rejection from a partial one.
+	// The body may be gzip-compressed by sending Content-Encoding: gzip, in which case it is bounded twice: by arcadedb.server.httpBodyContentMaxSize on the wire, and by arcadedb.server.httpBodyContentDecompressedMaxSize once decoded. A body that decodes past the second answers 413 naming that setting and the ceiling. gzip is the only coding decoded: a body declaring any other Content-Encoding, or gzip more than once, answers 415 and nothing of it is ingested. A fully accepted request answers 204 with no body; a request whose samples could not all be applied answers 400 with the counts of what was written and dropped, so a client can tell a total rejection from a partial one.
 	//
 	// An ingest is NOT atomic, with this request or with any transaction around it. Each measurement's batch commits its own storage transaction as it is appended, so a failure part-way leaves the measurements before it durable - which is what those counts report - and a rollback of the transaction named by 'arcadedb-session-id' does not take the appended samples back. Retry the dropped measurements rather than the whole body: the samples already written stay written. The same applies to INSERT INTO a TIMESERIES type through /api/v1/command/{database}.
 	//
@@ -15954,7 +16152,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Ingests one or more samples expressed in InfluxDB Line Protocol. The measurement name selects the time-series type, tags select the series, and fields carry the values.
 	//
-	// The body may be gzip-compressed by sending Content-Encoding: gzip, in which case it is bounded twice: by arcadedb.server.httpBodyContentMaxSize on the wire, and by arcadedb.server.httpBodyContentDecompressedMaxSize once decoded. A body that decodes past the second answers 413 naming that setting and the ceiling. A fully accepted request answers 204 with no body; a request whose samples could not all be applied answers 400 with the counts of what was written and dropped, so a client can tell a total rejection from a partial one.
+	// The body may be gzip-compressed by sending Content-Encoding: gzip, in which case it is bounded twice: by arcadedb.server.httpBodyContentMaxSize on the wire, and by arcadedb.server.httpBodyContentDecompressedMaxSize once decoded. A body that decodes past the second answers 413 naming that setting and the ceiling. gzip is the only coding decoded: a body declaring any other Content-Encoding, or gzip more than once, answers 415 and nothing of it is ingested. A fully accepted request answers 204 with no body; a request whose samples could not all be applied answers 400 with the counts of what was written and dropped, so a client can tell a total rejection from a partial one.
 	//
 	// An ingest is NOT atomic, with this request or with any transaction around it. Each measurement's batch commits its own storage transaction as it is appended, so a failure part-way leaves the measurements before it durable - which is what those counts report - and a rollback of the transaction named by 'arcadedb-session-id' does not take the appended samples back. Retry the dropped measurements rather than the whole body: the samples already written stay written. The same applies to INSERT INTO a TIMESERIES type through /api/v1/command/{database}.
 	//
@@ -22050,6 +22248,236 @@ func (r CreateApiTokenResp) ContentType() string {
 	return ""
 }
 
+// DeleteBackupArchiveResp200Headers the declared response headers of an HTTP 200 response for DeleteBackupArchive
+type DeleteBackupArchiveResp200Headers struct {
+	XRequestId *string
+}
+
+// DeleteBackupArchiveResp401Headers the declared response headers of an HTTP 401 response for DeleteBackupArchive
+type DeleteBackupArchiveResp401Headers struct {
+	XRequestId *string
+}
+
+// DeleteBackupArchiveResp403Headers the declared response headers of an HTTP 403 response for DeleteBackupArchive
+type DeleteBackupArchiveResp403Headers struct {
+	XRequestId *string
+}
+
+// DeleteBackupArchiveResp404Headers the declared response headers of an HTTP 404 response for DeleteBackupArchive
+type DeleteBackupArchiveResp404Headers struct {
+	XRequestId *string
+}
+
+// DeleteBackupArchiveResp500Headers the declared response headers of an HTTP 500 response for DeleteBackupArchive
+type DeleteBackupArchiveResp500Headers struct {
+	XRequestId *string
+}
+
+type DeleteBackupArchiveResp struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ServerCommandResponse
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *ErrorResponse
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ErrorResponse
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *ErrorResponse
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *ErrorResponse
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *DeleteBackupArchiveResp200Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *DeleteBackupArchiveResp401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *DeleteBackupArchiveResp403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *DeleteBackupArchiveResp404Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *DeleteBackupArchiveResp500Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r DeleteBackupArchiveResp) GetJSON200() *ServerCommandResponse {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r DeleteBackupArchiveResp) GetJSON401() *ErrorResponse {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r DeleteBackupArchiveResp) GetJSON403() *ErrorResponse {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DeleteBackupArchiveResp) GetJSON404() *ErrorResponse {
+	return r.JSON404
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r DeleteBackupArchiveResp) GetJSON500() *ErrorResponse {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteBackupArchiveResp) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteBackupArchiveResp) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteBackupArchiveResp) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteBackupArchiveResp) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// DownloadBackupArchiveResp200Headers the declared response headers of an HTTP 200 response for DownloadBackupArchive
+type DownloadBackupArchiveResp200Headers struct {
+	AcceptRanges       *string
+	ContentDisposition *string
+	ETag               *string
+	XRequestId         *string
+}
+
+// DownloadBackupArchiveResp206Headers the declared response headers of an HTTP 206 response for DownloadBackupArchive
+type DownloadBackupArchiveResp206Headers struct {
+	AcceptRanges       *string
+	ContentDisposition *string
+	ContentRange       *string
+	ETag               *string
+	XRequestId         *string
+}
+
+// DownloadBackupArchiveResp401Headers the declared response headers of an HTTP 401 response for DownloadBackupArchive
+type DownloadBackupArchiveResp401Headers struct {
+	XRequestId *string
+}
+
+// DownloadBackupArchiveResp403Headers the declared response headers of an HTTP 403 response for DownloadBackupArchive
+type DownloadBackupArchiveResp403Headers struct {
+	XRequestId *string
+}
+
+// DownloadBackupArchiveResp404Headers the declared response headers of an HTTP 404 response for DownloadBackupArchive
+type DownloadBackupArchiveResp404Headers struct {
+	XRequestId *string
+}
+
+// DownloadBackupArchiveResp416Headers the declared response headers of an HTTP 416 response for DownloadBackupArchive
+type DownloadBackupArchiveResp416Headers struct {
+	ContentRange *string
+	XRequestId   *string
+}
+
+// DownloadBackupArchiveResp500Headers the declared response headers of an HTTP 500 response for DownloadBackupArchive
+type DownloadBackupArchiveResp500Headers struct {
+	XRequestId *string
+}
+
+type DownloadBackupArchiveResp struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *ErrorResponse
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ErrorResponse
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *ErrorResponse
+	// JSON416 the response for an HTTP 416 `application/json` response
+	JSON416 *ErrorResponse
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *ErrorResponse
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *DownloadBackupArchiveResp200Headers
+	// Headers206 the parsed response headers for an HTTP 206 response
+	Headers206 *DownloadBackupArchiveResp206Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *DownloadBackupArchiveResp401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *DownloadBackupArchiveResp403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *DownloadBackupArchiveResp404Headers
+	// Headers416 the parsed response headers for an HTTP 416 response
+	Headers416 *DownloadBackupArchiveResp416Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *DownloadBackupArchiveResp500Headers
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r DownloadBackupArchiveResp) GetJSON401() *ErrorResponse {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r DownloadBackupArchiveResp) GetJSON403() *ErrorResponse {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DownloadBackupArchiveResp) GetJSON404() *ErrorResponse {
+	return r.JSON404
+}
+
+// GetJSON416 returns the response for an HTTP 416 `application/json` response
+func (r DownloadBackupArchiveResp) GetJSON416() *ErrorResponse {
+	return r.JSON416
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r DownloadBackupArchiveResp) GetJSON500() *ErrorResponse {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r DownloadBackupArchiveResp) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DownloadBackupArchiveResp) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DownloadBackupArchiveResp) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DownloadBackupArchiveResp) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // DeleteGroupResp200Headers the declared response headers of an HTTP 200 response for DeleteGroup
 type DeleteGroupResp200Headers struct {
 	XRequestId *string
@@ -27330,6 +27758,11 @@ type WriteTimeSeriesResp413Headers struct {
 	XRequestId *string
 }
 
+// WriteTimeSeriesResp415Headers the declared response headers of an HTTP 415 response for WriteTimeSeries
+type WriteTimeSeriesResp415Headers struct {
+	XRequestId *string
+}
+
 // WriteTimeSeriesResp500Headers the declared response headers of an HTTP 500 response for WriteTimeSeries
 type WriteTimeSeriesResp500Headers struct {
 	XRequestId *string
@@ -27350,6 +27783,8 @@ type WriteTimeSeriesResp struct {
 	JSON409 *ErrorResponse
 	// JSON413 the response for an HTTP 413 `application/json` response
 	JSON413 *ErrorResponse
+	// JSON415 the response for an HTTP 415 `application/json` response
+	JSON415 *ErrorResponse
 	// JSON500 the response for an HTTP 500 `application/json` response
 	JSON500 *ErrorResponse
 	// Headers204 the parsed response headers for an HTTP 204 response
@@ -27366,6 +27801,8 @@ type WriteTimeSeriesResp struct {
 	Headers409 *WriteTimeSeriesResp409Headers
 	// Headers413 the parsed response headers for an HTTP 413 response
 	Headers413 *WriteTimeSeriesResp413Headers
+	// Headers415 the parsed response headers for an HTTP 415 response
+	Headers415 *WriteTimeSeriesResp415Headers
 	// Headers500 the parsed response headers for an HTTP 500 response
 	Headers500 *WriteTimeSeriesResp500Headers
 }
@@ -27398,6 +27835,11 @@ func (r WriteTimeSeriesResp) GetJSON409() *ErrorResponse {
 // GetJSON413 returns the response for an HTTP 413 `application/json` response
 func (r WriteTimeSeriesResp) GetJSON413() *ErrorResponse {
 	return r.JSON413
+}
+
+// GetJSON415 returns the response for an HTTP 415 `application/json` response
+func (r WriteTimeSeriesResp) GetJSON415() *ErrorResponse {
+	return r.JSON415
 }
 
 // GetJSON500 returns the response for an HTTP 500 `application/json` response
@@ -28992,6 +29434,36 @@ func (c *ClientWithResponses) CreateApiTokenWithResponse(ctx context.Context, pa
 	return ParseCreateApiTokenResp(rsp)
 }
 
+// DeleteBackupArchiveWithResponse Delete a backup archive
+//
+// Root only. The node that is asked serves its own archives and never forwards the request to the leader: an archive is on the node that wrote it, which the answer of the 'trigger backup' command names in 'server'. The archive is addressed by the database name and the file name that 'trigger backup' and 'list backups' report. A name that is not a plain '.zip' file name, an archive that does not exist, and an archive that is a symbolic link are all answered 404 the same way.Removes the archive and its SHA-256 file. The archive decides the answer: if only the SHA-256 file cannot be removed, the answer is still 200 and the log of the server says so.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /api/v1/server/backups/{database}/{archive} (the `DeleteBackupArchive` operationId).
+func (c *ClientWithResponses) DeleteBackupArchiveWithResponse(ctx context.Context, database string, archive string, reqEditors ...RequestEditorFn) (*DeleteBackupArchiveResp, error) {
+	rsp, err := c.DeleteBackupArchive(ctx, database, archive, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteBackupArchiveResp(rsp)
+}
+
+// DownloadBackupArchiveWithResponse Download a backup archive
+//
+// Root only. The node that is asked serves its own archives and never forwards the request to the leader: an archive is on the node that wrote it, which the answer of the 'trigger backup' command names in 'server'. The archive is addressed by the database name and the file name that 'trigger backup' and 'list backups' report. A name that is not a plain '.zip' file name, an archive that does not exist, and an archive that is a symbolic link are all answered 404 the same way.The body is the zip file, streamed without being held in memory. Its length is announced before the first byte, so a transfer that stops early is a broken connection, never a short answer that looks complete. One byte range is supported for a client that resumes a download ('Range', optionally with 'If-Range'); several ranges, a malformed 'Range' and an 'If-Range' that is not the 'ETag' of this archive answer 200 with the whole archive. A range that selects no byte of the archive answers 416. 'ETag' is the SHA-256 of the archive in double quotes, present only when the backup recorded one (an archive written by an older server has none). Clients should verify the SHA-256 of what they downloaded against it.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/server/backups/{database}/{archive} (the `DownloadBackupArchive` operationId).
+func (c *ClientWithResponses) DownloadBackupArchiveWithResponse(ctx context.Context, database string, archive string, params *DownloadBackupArchiveParams, reqEditors ...RequestEditorFn) (*DownloadBackupArchiveResp, error) {
+	rsp, err := c.DownloadBackupArchive(ctx, database, archive, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDownloadBackupArchiveResp(rsp)
+}
+
 // DeleteGroupWithResponse Delete group
 //
 // Deletes a security group (root only). On an HA cluster a follower forwards the request to the leader.
@@ -29855,7 +30327,7 @@ func (c *ClientWithResponses) QueryTimeSeriesWithResponse(ctx context.Context, d
 //
 // Ingests one or more samples expressed in InfluxDB Line Protocol. The measurement name selects the time-series type, tags select the series, and fields carry the values.
 //
-// The body may be gzip-compressed by sending Content-Encoding: gzip, in which case it is bounded twice: by arcadedb.server.httpBodyContentMaxSize on the wire, and by arcadedb.server.httpBodyContentDecompressedMaxSize once decoded. A body that decodes past the second answers 413 naming that setting and the ceiling. A fully accepted request answers 204 with no body; a request whose samples could not all be applied answers 400 with the counts of what was written and dropped, so a client can tell a total rejection from a partial one.
+// The body may be gzip-compressed by sending Content-Encoding: gzip, in which case it is bounded twice: by arcadedb.server.httpBodyContentMaxSize on the wire, and by arcadedb.server.httpBodyContentDecompressedMaxSize once decoded. A body that decodes past the second answers 413 naming that setting and the ceiling. gzip is the only coding decoded: a body declaring any other Content-Encoding, or gzip more than once, answers 415 and nothing of it is ingested. A fully accepted request answers 204 with no body; a request whose samples could not all be applied answers 400 with the counts of what was written and dropped, so a client can tell a total rejection from a partial one.
 //
 // An ingest is NOT atomic, with this request or with any transaction around it. Each measurement's batch commits its own storage transaction as it is appended, so a failure part-way leaves the measurements before it durable - which is what those counts report - and a rollback of the transaction named by 'arcadedb-session-id' does not take the appended samples back. Retry the dropped measurements rather than the whole body: the samples already written stay written. The same applies to INSERT INTO a TIMESERIES type through /api/v1/command/{database}.
 //
@@ -29874,7 +30346,7 @@ func (c *ClientWithResponses) WriteTimeSeriesWithBodyWithResponse(ctx context.Co
 //
 // Ingests one or more samples expressed in InfluxDB Line Protocol. The measurement name selects the time-series type, tags select the series, and fields carry the values.
 //
-// The body may be gzip-compressed by sending Content-Encoding: gzip, in which case it is bounded twice: by arcadedb.server.httpBodyContentMaxSize on the wire, and by arcadedb.server.httpBodyContentDecompressedMaxSize once decoded. A body that decodes past the second answers 413 naming that setting and the ceiling. A fully accepted request answers 204 with no body; a request whose samples could not all be applied answers 400 with the counts of what was written and dropped, so a client can tell a total rejection from a partial one.
+// The body may be gzip-compressed by sending Content-Encoding: gzip, in which case it is bounded twice: by arcadedb.server.httpBodyContentMaxSize on the wire, and by arcadedb.server.httpBodyContentDecompressedMaxSize once decoded. A body that decodes past the second answers 413 naming that setting and the ceiling. gzip is the only coding decoded: a body declaring any other Content-Encoding, or gzip more than once, answers 415 and nothing of it is ingested. A fully accepted request answers 204 with no body; a request whose samples could not all be applied answers 400 with the counts of what was written and dropped, so a client can tell a total rejection from a partial one.
 //
 // An ingest is NOT atomic, with this request or with any transaction around it. Each measurement's batch commits its own storage transaction as it is appended, so a failure part-way leaves the measurements before it durable - which is what those counts report - and a rollback of the transaction named by 'arcadedb-session-id' does not take the appended samples back. Retry the dropped measurements rather than the whole body: the samples already written stay written. The same applies to INSERT INTO a TIMESERIES type through /api/v1/command/{database}.
 //
@@ -36770,6 +37242,296 @@ func ParseCreateApiTokenResp(rsp *http.Response) (*CreateApiTokenResp, error) {
 	return response, nil
 }
 
+// ParseDeleteBackupArchiveResp parses an HTTP response from a DeleteBackupArchiveWithResponse call
+func ParseDeleteBackupArchiveResp(rsp *http.Response) (*DeleteBackupArchiveResp, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteBackupArchiveResp{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ServerCommandResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers DeleteBackupArchiveResp200Headers
+		if values := rsp.Header.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestId = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 401:
+		var headers DeleteBackupArchiveResp401Headers
+		if values := rsp.Header.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestId = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers DeleteBackupArchiveResp403Headers
+		if values := rsp.Header.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestId = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers DeleteBackupArchiveResp404Headers
+		if values := rsp.Header.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestId = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 500:
+		var headers DeleteBackupArchiveResp500Headers
+		if values := rsp.Header.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestId = &value
+		}
+		response.Headers500 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseDownloadBackupArchiveResp parses an HTTP response from a DownloadBackupArchiveWithResponse call
+func ParseDownloadBackupArchiveResp(rsp *http.Response) (*DownloadBackupArchiveResp, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DownloadBackupArchiveResp{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 416:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON416 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers DownloadBackupArchiveResp200Headers
+		if values := rsp.Header.Values("Accept-Ranges"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Accept-Ranges", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.AcceptRanges = &value
+		}
+		if values := rsp.Header.Values("Content-Disposition"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Content-Disposition", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ContentDisposition = &value
+		}
+		if values := rsp.Header.Values("ETag"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "ETag", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ETag = &value
+		}
+		if values := rsp.Header.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestId = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 206:
+		var headers DownloadBackupArchiveResp206Headers
+		if values := rsp.Header.Values("Accept-Ranges"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Accept-Ranges", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.AcceptRanges = &value
+		}
+		if values := rsp.Header.Values("Content-Disposition"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Content-Disposition", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ContentDisposition = &value
+		}
+		if values := rsp.Header.Values("Content-Range"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Content-Range", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ContentRange = &value
+		}
+		if values := rsp.Header.Values("ETag"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "ETag", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ETag = &value
+		}
+		if values := rsp.Header.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestId = &value
+		}
+		response.Headers206 = &headers
+	case rsp.StatusCode == 401:
+		var headers DownloadBackupArchiveResp401Headers
+		if values := rsp.Header.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestId = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers DownloadBackupArchiveResp403Headers
+		if values := rsp.Header.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestId = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers DownloadBackupArchiveResp404Headers
+		if values := rsp.Header.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestId = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 416:
+		var headers DownloadBackupArchiveResp416Headers
+		if values := rsp.Header.Values("Content-Range"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Content-Range", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ContentRange = &value
+		}
+		if values := rsp.Header.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestId = &value
+		}
+		response.Headers416 = &headers
+	case rsp.StatusCode == 500:
+		var headers DownloadBackupArchiveResp500Headers
+		if values := rsp.Header.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestId = &value
+		}
+		response.Headers500 = &headers
+	}
+
+	return response, nil
+}
+
 // ParseDeleteGroupResp parses an HTTP response from a DeleteGroupWithResponse call
 func ParseDeleteGroupResp(rsp *http.Response) (*DeleteGroupResp, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -42690,6 +43452,13 @@ func ParseWriteTimeSeriesResp(rsp *http.Response) (*WriteTimeSeriesResp, error) 
 		}
 		response.JSON413 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 415:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON415 = &dest
+
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
 		var dest ErrorResponse
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
@@ -42784,6 +43553,16 @@ func ParseWriteTimeSeriesResp(rsp *http.Response) (*WriteTimeSeriesResp, error) 
 			headers.XRequestId = &value
 		}
 		response.Headers413 = &headers
+	case rsp.StatusCode == 415:
+		var headers WriteTimeSeriesResp415Headers
+		if values := rsp.Header.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestId = &value
+		}
+		response.Headers415 = &headers
 	case rsp.StatusCode == 500:
 		var headers WriteTimeSeriesResp500Headers
 		if values := rsp.Header.Values("X-Request-Id"); len(values) > 0 {

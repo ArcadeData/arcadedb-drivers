@@ -10,8 +10,8 @@
 # "if a workflow run pushes code using the repository's GITHUB_TOKEN, a new workflow will not run
 # even when the repository contains a workflow configured to run when push events occur" - so main's
 # push-triggered jobs stay quiet on a Dependabot merge. The marker is kept in the subject anyway: it
-# costs nothing, it says out loud what the merge is doing, and it is what would carry the behaviour
-# if this ever has to merge with a PAT or an App token instead.
+# costs nothing, it says out loud what the merge is doing, and it is what carries the behaviour
+# when the merge is made with DEPENDABOT_MERGE_TOKEN (see the Merge step).
 name: Dependabot auto-merge
 
 on:
@@ -80,8 +80,12 @@ jobs:
           # under .github/workflows/ - legitimately produces an empty rollup. Failing those closed
           # would deadlock every such PR, since nothing re-fires this workflow once the approval is
           # already in.
+          # The rollup also lists this workflow's own job, which is IN_PROGRESS while it reads the
+          # rollup. Without this filter the guard waits on itself and never merges anything.
+          # Matching the workflow name also ignores an earlier run of it on the same commit.
           FAILING=$(jq -r '
             [ .statusCheckRollup[]?
+              | select(.workflowName != env.GITHUB_WORKFLOW)
               | select(
                   (.conclusion // "" | ascii_upcase
                     | IN("FAILURE","TIMED_OUT","CANCELLED","ACTION_REQUIRED","STARTUP_FAILURE"))
@@ -96,6 +100,7 @@ jobs:
 
           PENDING=$(jq -r '
             [ .statusCheckRollup[]?
+              | select(.workflowName != env.GITHUB_WORKFLOW)
               | select(
                   ((.status // "" | ascii_upcase | IN("QUEUED","IN_PROGRESS","WAITING","PENDING","REQUESTED")))
                   or (.state // "" | ascii_upcase | IN("PENDING","EXPECTED"))
@@ -113,6 +118,11 @@ jobs:
       - name: Merge
         if: steps.guard.outputs.merge == 'true'
         env:
+          # GITHUB_TOKEN cannot merge a change to .github/workflows/, and `permissions:` has no key
+          # that would let it, so every github-actions bump needs a token with the Workflows
+          # permission (a GitHub App token or a PAT) in this secret. Without the secret the other
+          # ecosystems still merge, and an Actions bump fails here and is merged by hand.
+          GH_TOKEN: ${{ secrets.DEPENDABOT_MERGE_TOKEN || secrets.GITHUB_TOKEN }}
           # Through the environment, never interpolated into the script: a pull request title is
           # attacker-controlled text, and `${{ }}` would splice it straight into the shell.
           TITLE: ${{ github.event.pull_request.title }}

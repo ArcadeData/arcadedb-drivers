@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import UNSET, Unset
+
 if TYPE_CHECKING:
     from ..models.running_query import RunningQuery
     from ..models.server_command_response_result_type_6 import ServerCommandResponseResultType6
@@ -26,7 +28,16 @@ class ServerCommandResponse:
             that only act; the names of the databases for 'list databases'; RunningQuery rows for 'list queries';
             TransactionSession rows for 'list transactions'; one TerminationStatus for 'terminate query' and 'terminate
             transaction'; an array of them for 'terminate queries tag'; an object for the commands that report one, such as
-            'get server events'.
+            'get server events'
+        backup_file (str | Unset): 'trigger backup' only: the path of the archive on the node that wrote it
+        file_name (str | Unset): 'trigger backup' only: the name of the archive
+        server (str | Unset): 'trigger backup' only: the name of the node that wrote the archive. The archive is
+            downloaded from that node with GET /api/v1/server/backups/{database}/{archive}. During a rolling upgrade a
+            leader of an older version answers none of 'server', 'fileName', 'size' and 'sha256': a client that gets no
+            'server' must not guess the node
+        sha256 (str | Unset): 'trigger backup' only: the SHA-256 of the archive, 64 lowercase hex characters, when the
+            backup recorded one
+        size (int | Unset): 'trigger backup' only: the size of the archive in bytes, when known
     """
 
     result: (
@@ -38,6 +49,11 @@ class ServerCommandResponse:
         | str
         | TerminationStatus
     )
+    backup_file: str | Unset = UNSET
+    file_name: str | Unset = UNSET
+    server: str | Unset = UNSET
+    sha256: str | Unset = UNSET
+    size: int | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -73,6 +89,16 @@ class ServerCommandResponse:
         else:
             result = self.result
 
+        backup_file = self.backup_file
+
+        file_name = self.file_name
+
+        server = self.server
+
+        sha256 = self.sha256
+
+        size = self.size
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -80,6 +106,16 @@ class ServerCommandResponse:
                 "result": result,
             }
         )
+        if backup_file is not UNSET:
+            field_dict["backupFile"] = backup_file
+        if file_name is not UNSET:
+            field_dict["fileName"] = file_name
+        if server is not UNSET:
+            field_dict["server"] = server
+        if sha256 is not UNSET:
+            field_dict["sha256"] = sha256
+        if size is not UNSET:
+            field_dict["size"] = size
 
         return field_dict
 
@@ -179,8 +215,23 @@ class ServerCommandResponse:
 
         result = _parse_result(d.pop("result"))
 
+        backup_file = d.pop("backupFile", UNSET)
+
+        file_name = d.pop("fileName", UNSET)
+
+        server = d.pop("server", UNSET)
+
+        sha256 = d.pop("sha256", UNSET)
+
+        size = d.pop("size", UNSET)
+
         server_command_response = cls(
             result=result,
+            backup_file=backup_file,
+            file_name=file_name,
+            server=server,
+            sha256=sha256,
+            size=size,
         )
 
         server_command_response.additional_properties = d

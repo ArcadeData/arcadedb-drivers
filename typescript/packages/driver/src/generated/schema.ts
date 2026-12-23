@@ -930,6 +930,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/server/backups/{database}/{archive}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download a backup archive
+         * @description Root only. The node that is asked serves its own archives and never forwards the request to the leader: an archive is on the node that wrote it, which the answer of the 'trigger backup' command names in 'server'. The archive is addressed by the database name and the file name that 'trigger backup' and 'list backups' report. A name that is not a plain '.zip' file name, an archive that does not exist, and an archive that is a symbolic link are all answered 404 the same way.The body is the zip file, streamed without being held in memory. Its length is announced before the first byte, so a transfer that stops early is a broken connection, never a short answer that looks complete. One byte range is supported for a client that resumes a download ('Range', optionally with 'If-Range'); several ranges, a malformed 'Range' and an 'If-Range' that is not the 'ETag' of this archive answer 200 with the whole archive. A range that selects no byte of the archive answers 416. 'ETag' is the SHA-256 of the archive in double quotes, present only when the backup recorded one (an archive written by an older server has none). Clients should verify the SHA-256 of what they downloaded against it.
+         */
+        get: operations["downloadBackupArchive"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a backup archive
+         * @description Root only. The node that is asked serves its own archives and never forwards the request to the leader: an archive is on the node that wrote it, which the answer of the 'trigger backup' command names in 'server'. The archive is addressed by the database name and the file name that 'trigger backup' and 'list backups' report. A name that is not a plain '.zip' file name, an archive that does not exist, and an archive that is a symbolic link are all answered 404 the same way.Removes the archive and its SHA-256 file. The archive decides the answer: if only the SHA-256 file cannot be removed, the answer is still 200 and the log of the server says so.
+         */
+        delete: operations["deleteBackupArchive"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/server/groups": {
         parameters: {
             query?: never;
@@ -1605,7 +1629,7 @@ export interface paths {
          * Ingest samples in InfluxDB Line Protocol
          * @description Ingests one or more samples expressed in InfluxDB Line Protocol. The measurement name selects the time-series type, tags select the series, and fields carry the values.
          *
-         *     The body may be gzip-compressed by sending Content-Encoding: gzip, in which case it is bounded twice: by arcadedb.server.httpBodyContentMaxSize on the wire, and by arcadedb.server.httpBodyContentDecompressedMaxSize once decoded. A body that decodes past the second answers 413 naming that setting and the ceiling. A fully accepted request answers 204 with no body; a request whose samples could not all be applied answers 400 with the counts of what was written and dropped, so a client can tell a total rejection from a partial one.
+         *     The body may be gzip-compressed by sending Content-Encoding: gzip, in which case it is bounded twice: by arcadedb.server.httpBodyContentMaxSize on the wire, and by arcadedb.server.httpBodyContentDecompressedMaxSize once decoded. A body that decodes past the second answers 413 naming that setting and the ceiling. gzip is the only coding decoded: a body declaring any other Content-Encoding, or gzip more than once, answers 415 and nothing of it is ingested. A fully accepted request answers 204 with no body; a request whose samples could not all be applied answers 400 with the counts of what was written and dropped, so a client can tell a total rejection from a partial one.
          *
          *     An ingest is NOT atomic, with this request or with any transaction around it. Each measurement's batch commits its own storage transaction as it is appended, so a failure part-way leaves the measurements before it durable - which is what those counts report - and a rollback of the transaction named by 'arcadedb-session-id' does not take the appended samples back. Retry the dropped measurements rather than the whole body: the samples already written stay written. The same applies to INSERT INTO a TIMESERIES type through /api/v1/command/{database}.
          */
@@ -3275,10 +3299,20 @@ export interface components {
         };
         /** @description Answer of a server command */
         ServerCommandResponse: {
-            /** @description What the command answered. "ok" for the commands that only act; the names of the databases for 'list databases'; RunningQuery rows for 'list queries'; TransactionSession rows for 'list transactions'; one TerminationStatus for 'terminate query' and 'terminate transaction'; an array of them for 'terminate queries tag'; an object for the commands that report one, such as 'get server events'. */
+            /** @description 'trigger backup' only: the path of the archive on the node that wrote it */
+            backupFile?: string;
+            /** @description 'trigger backup' only: the name of the archive */
+            fileName?: string;
+            /** @description What the command answered. "ok" for the commands that only act; the names of the databases for 'list databases'; RunningQuery rows for 'list queries'; TransactionSession rows for 'list transactions'; one TerminationStatus for 'terminate query' and 'terminate transaction'; an array of them for 'terminate queries tag'; an object for the commands that report one, such as 'get server events' */
             result: string | string[] | components["schemas"]["RunningQuery"][] | components["schemas"]["TransactionSession"][] | components["schemas"]["TerminationStatus"] | components["schemas"]["TerminationStatus"][] | {
                 [key: string]: unknown;
             };
+            /** @description 'trigger backup' only: the name of the node that wrote the archive. The archive is downloaded from that node with GET /api/v1/server/backups/{database}/{archive}. During a rolling upgrade a leader of an older version answers none of 'server', 'fileName', 'size' and 'sha256': a client that gets no 'server' must not guess the node */
+            server?: string;
+            /** @description 'trigger backup' only: the SHA-256 of the archive, 64 lowercase hex characters, when the backup recorded one */
+            sha256?: string;
+            /** @description 'trigger backup' only: the size of the archive in bytes, when known */
+            size?: number;
         };
         /** @description Server information. The first four members are on every answer; which of the rest appear is decided by the 'mode' query parameter. */
         ServerInfo: {
@@ -7910,6 +7944,179 @@ export interface operations {
             };
         };
     };
+    downloadBackupArchive: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description One byte range of the archive: 'bytes=first-last', 'bytes=first-' or 'bytes=-suffixLength' */
+                Range?: string;
+                /** @description The 'ETag' of the archive the first part of the download came from. The range is honored only if it is the 'ETag' of this archive, otherwise the whole archive is answered */
+                "If-Range"?: string;
+            };
+            path: {
+                /** @description Database name */
+                database: string;
+                /** @description File name of the archive, as 'trigger backup' and 'list backups' report it */
+                archive: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The whole archive */
+            200: {
+                headers: {
+                    /** @description Always 'bytes' */
+                    "Accept-Ranges"?: string;
+                    /** @description 'attachment' with the file name of the archive */
+                    "Content-Disposition"?: string;
+                    /** @description The SHA-256 of the archive in double quotes. Present only when the backup recorded one */
+                    ETag?: string;
+                    "X-Request-Id": components["headers"]["RequestIdHeader"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
+            };
+            /** @description The requested byte range of the archive */
+            206: {
+                headers: {
+                    /** @description Always 'bytes' */
+                    "Accept-Ranges"?: string;
+                    /** @description 'attachment' with the file name of the archive */
+                    "Content-Disposition"?: string;
+                    /** @description 'bytes <first>-<last>/<size of the archive>' */
+                    "Content-Range"?: string;
+                    /** @description The SHA-256 of the archive in double quotes. Present only when the backup recorded one */
+                    ETag?: string;
+                    "X-Request-Id": components["headers"]["RequestIdHeader"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestIdHeader"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden: not the root user */
+            403: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestIdHeader"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Backup archive not found on this node */
+            404: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestIdHeader"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The range selects no byte of the archive */
+            416: {
+                headers: {
+                    /** @description 'bytes *\/<size of the archive>' */
+                    "Content-Range"?: string;
+                    "X-Request-Id": components["headers"]["RequestIdHeader"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The archive cannot be read before the transfer starts. The message is 'Cannot read the backup archive'; the cause is in the log of the server */
+            500: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestIdHeader"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    deleteBackupArchive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Database name */
+                database: string;
+                /** @description File name of the archive, as 'trigger backup' and 'list backups' report it */
+                archive: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted: {"result":"ok"} */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestIdHeader"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerCommandResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestIdHeader"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden: not the root user */
+            403: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestIdHeader"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Backup archive not found on this node */
+            404: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestIdHeader"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The archive cannot be deleted. The message is 'Cannot delete the backup archive'; the cause is in the log of the server */
+            500: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestIdHeader"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     listGroups: {
         parameters: {
             query?: never;
@@ -11582,6 +11789,16 @@ export interface operations {
             };
             /** @description The gzip body decodes past arcadedb.server.httpBodyContentDecompressedMaxSize */
             413: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestIdHeader"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The body declares a Content-Encoding other than gzip, or gzip more than once */
+            415: {
                 headers: {
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
                     [name: string]: unknown;

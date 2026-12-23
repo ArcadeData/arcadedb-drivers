@@ -1,3 +1,4 @@
+import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { ArcadeDBError, createClient } from "../src/index.js";
 import type { IsolationLevel } from "../src/index.js";
@@ -23,6 +24,35 @@ describe("ArcadeDBDatabase.query", () => {
     const envelope = await server.db("mydb").query({ language: "sql", command: "SELECT FROM V" });
 
     expect(envelope).toEqual({ result: [{ name: "a" }], limit: 100, returned: 1, truncated: true });
+  });
+
+  it("returns the facets of a SELECT ... FACETS answer", async () => {
+    const facets = {
+      meta: { exact: true, totalCount: 1 },
+      tags: { source: "scan", type: "terms", buckets: [{ value: "a", count: 1 }], missing: 0, otherCount: 0 },
+    };
+    const fetchMock = vi.fn(async () => jsonResponse({ result: [], limit: 1, returned: 0, truncated: false, facets }, 200));
+    const server = createClient({ baseUrl: "https://example.com", fetch: fetchMock as unknown as typeof fetch });
+
+    const envelope = await server.db("mydb").command({ language: "sql", command: "SELECT FROM V FACETS tags TERMS" });
+
+    expect(envelope.facets).toEqual(facets);
+  });
+
+  it("surfaces every QueryResponse property the contract declares", async () => {
+    // toEnvelope copies an explicit list of fields, so a property added by a contract refresh is
+    // silently dropped unless something compares the list with the contract (as `facets` was).
+    const dir = new URL("../../../../contracts/", import.meta.url);
+    const file = readdirSync(dir).find((name) => /^arcadedb-openapi-.*\.json$/.test(name))!;
+    const contract = JSON.parse(readFileSync(new URL(file, dir), "utf8"));
+    const declared: string[] = Object.keys(contract.components.schemas.QueryResponse.properties).sort();
+    const body = { result: [], limit: 1, returned: 0, truncated: false, explain: "plan", explainPlan: {}, facets: {} };
+    const fetchMock = vi.fn(async () => jsonResponse(body, 200));
+    const server = createClient({ baseUrl: "https://example.com", fetch: fetchMock as unknown as typeof fetch });
+
+    const envelope = await server.db("mydb").query({ language: "sql", command: "SELECT FROM V" });
+
+    expect(Object.keys(envelope).sort()).toEqual(declared);
   });
 
   it("rejects a graph-serializer result object instead of passing it off as rows", async () => {

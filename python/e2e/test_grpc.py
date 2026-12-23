@@ -459,3 +459,22 @@ def test_transaction_isolation_level(
         set_v("two")  # outside the transaction
         second = read(tx)
     assert (first, second) == ("one", second_read)
+
+
+def test_stream_query_hands_the_facets_of_a_facets_query_to_on_facets(
+    client: ArcadeDBGrpcClient, grpc_database: str
+) -> None:
+    for command in ("CREATE DOCUMENT TYPE Faceted", "INSERT INTO Faceted SET tag = 'a'"):
+        client.raw.ExecuteCommand(
+            messages.ExecuteCommandRequest(database=grpc_database, language="sql", command=command)
+        )
+    seen: list[messages.GrpcFacets] = []
+    request = messages.StreamQueryRequest(
+        database=grpc_database, language="sql", query="SELECT FROM Faceted FACETS tag TERMS"
+    )
+
+    records = list(client.stream_query(request, on_facets=seen.append))
+
+    assert len(records) == 1
+    assert len(seen) == 1
+    assert "tag" in seen[0].results

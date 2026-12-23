@@ -73,8 +73,13 @@ interface QueryEnvelope<T> {
   truncated: boolean;
   explain?: string; // EXPLAIN / PROFILE only
   explainPlan?: Record<string, unknown>; // present exactly when `explain` is
+  facets?: Facets; // SELECT ... FACETS only
 }
 ```
+
+`facets` holds the counts of a `SELECT ... FACETS` statement, one entry per facet alias plus `meta`.
+They count every match, not only the rows a `LIMIT` returned. On the streaming methods below they
+arrive on the trailer, as `event.stats.facets`.
 
 `truncated` is `true` when the server's serializer hit its row cap while a query still had more rows
 to write - `result` is then a partial answer, not a short-but-complete one. A client that returned

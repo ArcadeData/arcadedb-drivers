@@ -62,6 +62,20 @@ func TestRoundTrip(t *testing.T) {
 	}
 }
 
+func TestCommandReturnsFacets(t *testing.T) {
+	db := newDatabase(t)
+	mustCommand(t, db, "CREATE DOCUMENT TYPE Faceted")
+	mustCommand(t, db, "INSERT INTO Faceted SET tag = 'a'")
+
+	env, err := db.Command(context.Background(), arcadedb.SQL, "SELECT FROM Faceted FACETS tag TERMS", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := env.Facets["tag"]; !ok {
+		t.Fatalf("Facets = %v", env.Facets)
+	}
+}
+
 func TestExplainCarriesPlan(t *testing.T) {
 	ctx := context.Background()
 	db := newDatabase(t)

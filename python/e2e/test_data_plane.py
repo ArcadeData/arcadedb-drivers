@@ -565,3 +565,15 @@ def test_transaction_isolation_level(
             db.command(language="sql", command=f"UPDATE {rid} SET v = 'two'")  # outside the transaction
             second = tx.query(language="sql", command=f"SELECT v FROM {rid}").result[0]["v"]
         assert (first, second) == ("one", second_read)
+
+
+def test_command_returns_the_facets_of_a_facets_query(base_url: str, database: str) -> None:
+    with ArcadeDBServer(base_url=base_url, auth=basic_auth("root", ROOT_PASSWORD)) as srv:
+        db = srv.db(database)
+        db.command(language="sql", command="CREATE DOCUMENT TYPE Faceted")
+        db.command(language="sql", command="INSERT INTO Faceted SET tag = 'a'")
+
+        env = db.command(language="sql", command="SELECT FROM Faceted FACETS tag TERMS")
+
+    assert env.facets is not None
+    assert env.facets["tag"]["buckets"] == [{"value": "a", "count": 1}]

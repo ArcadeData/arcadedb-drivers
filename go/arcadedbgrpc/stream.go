@@ -43,10 +43,22 @@ func recvAll[T any](ctx context.Context, open func(context.Context) (grpc.Server
 	}
 }
 
+type facetsOption struct {
+	grpc.EmptyCallOption
+	fn func(*generated.GrpcFacets)
+}
+
+// OnFacets is a StreamQuery option that receives the facets of a SELECT ... FACETS query.
+// They travel on the terminal batch, not on a record, so fn is called once, after the last
+// record. It is not called for other queries, and it does nothing on any other RPC.
+func OnFacets(fn func(*generated.GrpcFacets)) grpc.CallOption {
+	return facetsOption{fn: fn}
+}
+
 // StreamQuery runs a streaming query and yields its records one at a time, flattening the
 // server's QueryResult batches; batch boundaries, TotalRecordsInBatch and IsLastBatch are
-// not surfaced. req is sent as given, so RetrievalMode and BatchSize take effect on the
-// server.
+// not surfaced (the terminal batch's facets reach OnFacets). req is sent as given, so
+// RetrievalMode and BatchSize take effect on the server.
 //
 // The returned iterator is lazy and re-rangeable: nothing is sent until the first
 // iteration, and each range issues a new RPC (re-running the query). Breaking out of the
@@ -72,6 +84,13 @@ func streamQuery(ctx context.Context, raw generated.ArcadeDbServiceClient, req *
 			for _, r := range batch.GetRecords() {
 				if !yield(r, nil) {
 					return
+				}
+			}
+			if f := batch.GetFacets(); f != nil {
+				for _, opt := range opts {
+					if o, ok := opt.(facetsOption); ok {
+						o.fn(f)
+					}
 				}
 			}
 		}

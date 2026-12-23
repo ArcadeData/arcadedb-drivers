@@ -202,6 +202,17 @@ for record in client.stream_query(
 
 or, on the async facade, `async for record in client.stream_query(...)`.
 
+A `SELECT ... FACETS` query sends its facet counts on the terminal batch, not on a row. Pass
+`on_facets` to receive them; it is called once, after the last row:
+
+```python
+facets: list[messages.GrpcFacets] = []
+for record in client.stream_query(request, on_facets=facets.append):
+    ...
+```
+
+The unary `ExecuteQuery` and `ExecuteCommand` calls carry them as `response.facets`.
+
 `stream_query` flattens the server's stream of `QueryResult` batches into one `GrpcRecord` at a
 time, so calling code never unwraps `QueryResult.records` itself. That is the *only* thing it
 does: it picks no default for `retrieval_mode` or `batch_size`. The three retrieval modes the

@@ -152,6 +152,21 @@ describe("end-to-end against a real ArcadeDB gRPC server", () => {
     expect(response.results).toBeDefined();
   });
 
+  it("streamQuery hands the facets of a FACETS query to onFacets", async () => {
+    await rootGrpc.raw.executeCommand({ database: DB_NAME, command: "CREATE DOCUMENT TYPE Faceted", language: "sql" });
+    await rootGrpc.raw.executeCommand({ database: DB_NAME, command: "INSERT INTO Faceted SET tag = 'a'", language: "sql" });
+    const seen: unknown[] = [];
+
+    const rows = rootGrpc.streamQuery(
+      { database: DB_NAME, query: "SELECT FROM Faceted FACETS tag TERMS", language: "sql" },
+      { onFacets: (f) => seen.push(f) },
+    );
+    for (let step = await rows.next(); !step.done; step = await rows.next());
+
+    expect(seen).toHaveLength(1);
+    expect(JSON.stringify(seen[0], (_k, v) => (typeof v === "bigint" ? Number(v) : v))).toContain("tag");
+  });
+
   it("executeCommand writes and streamQuery reads it back", async () => {
     const commandResponse = await rootGrpc.raw.executeCommand({
       database: DB_NAME,

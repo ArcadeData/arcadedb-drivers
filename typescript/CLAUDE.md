@@ -169,8 +169,8 @@ Points to preserve when editing:
   carries its own authority, so it could route calls away from the `baseUrl` the TLS guards
   checked. Caller `interceptors` go **before** `auth`, so `auth` runs innermost and a caller's
   interceptor never sees or strips the credentials.
-- `streamQuery` flattens batches into rows and nothing else; `retrievalMode` and `batchSize` stay
-  the caller's choice.
+- `streamQuery` flattens batches into rows and hands a batch's facets to `onFacets`, nothing else;
+  `retrievalMode` and `batchSize` stay the caller's choice.
 - `TransactionHandle.insertStream` is the client's own `insertStream` wrapped in the handle's
   `bound` override, so it replaces `database` and `transaction` like every other handle method and
   reuses the envelope logic rather than duplicating it. It joins the transaction only on 26.9.1 and

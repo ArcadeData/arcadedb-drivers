@@ -72,6 +72,30 @@ describe("streamQuery", () => {
     expect(rows).toEqual(["#1:0", "#1:1", "#1:2"]);
   });
 
+  it("hands the terminal batch's facets to onFacets, and keeps the option away from the raw call", async () => {
+    const facets = { exact: true, totalCount: 1n } as unknown as NonNullable<QueryResult["facets"]>;
+    let rawOptions: object | undefined;
+    const raw = {
+      streamQuery: (_request: unknown, options?: object) => {
+        rawOptions = options;
+        return (async function* () {
+          yield queryResult([record("#1:0")]);
+          yield { ...queryResult([]), facets };
+        })();
+      },
+    };
+    const seen: unknown[] = [];
+
+    const rows = createStreamQuery(raw)(
+      { database: "mydb", query: "SELECT FROM V FACETS name TERMS" },
+      { timeoutMs: 5000, onFacets: (f) => seen.push(f) },
+    );
+    for (let step = await rows.next(); !step.done; step = await rows.next());
+
+    expect(seen).toEqual([facets]);
+    expect(rawOptions).toEqual({ timeoutMs: 5000 });
+  });
+
   it("passes retrievalMode and batchSize through unchanged, without defaulting", async () => {
     let seenRequest: MessageInitShape<typeof StreamQueryRequestSchema> | undefined;
 

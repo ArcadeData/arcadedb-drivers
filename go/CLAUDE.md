@@ -78,7 +78,7 @@ golangci-lint** - see "Deliberate asymmetries" below.
 
 The `go` line differs by module and that is not an oversight: `arcadedb/go.mod`,
 `arcadedbgrpc/go.mod` and `e2e/go.mod` say `go 1.26`, the declared floor, while `tools/go.mod`
-says `go 1.26.7`, because buf v1.73.0 requires that patch release in the module that runs it, and
+says `go 1.26.7`, because buf v1.76.0 requires that patch release in the module that runs it, and
 `go.work` says the same because it must be at least every module's `go` line. A consumer of either
 published module never sees the `1.26.7`. So the effective CI floor is **1.26.7** for anything run
 inside the workspace, while consumers still need only 1.26. Every `setup-go` step that runs the
@@ -426,7 +426,7 @@ when `tools/go.mod` does; buf's own version is not stamped. So a Dependabot bump
 turns the drift gate red and stops for a human, which is intended.
 
 `go tool` must run with its working directory inside a module, so buf runs from `tools/`, where it
-and both plugins are pinned (buf `v1.73.0`, `protoc-gen-go` `v1.36.12`, `protoc-gen-go-grpc`
+and both plugins are pinned (buf `v1.76.0`, `protoc-gen-go` `v1.37.0-rc.1`, `protoc-gen-go-grpc`
 `v1.6.2`), and every path handed to it is absolute. A pinned protoc binary was rejected: `go.mod`
 cannot pin it and the license gate cannot see it.
 

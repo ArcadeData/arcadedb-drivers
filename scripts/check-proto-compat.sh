@@ -38,7 +38,7 @@
 # .proto files, and that is exactly when this check matters. The caller resolves the pair.
 #
 # buf: $BUF if set, else typescript/node_modules/.bin/buf (npm ci), else `go tool buf` from
-# go/tools. Both pins are 1.73.0.
+# go/tools. Both pins are 1.76.0.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

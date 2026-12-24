@@ -1,34 +1,57 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any, TypeVar
+from typing import Any, TypeVar, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-T = TypeVar("T", bound="SupportAnswersRequestResponses")
+T = TypeVar("T", bound="SupportPeers")
 
 
 @_attrs_define
-class SupportAnswersRequestResponses:
-    """A list of 1 to 20 answers, each as SupportAnswerRequest with its requestId"""
+class SupportPeers:
+    """The other members of the cluster
 
+    Attributes:
+        ha (bool): Whether this server has other members of a cluster to ask
+        peers (list[str]): The names, without addresses
+    """
+
+    ha: bool
+    peers: list[str]
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        ha = self.ha
+
+        peers = self.peers
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
+        field_dict.update(
+            {
+                "ha": ha,
+                "peers": peers,
+            }
+        )
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
-        support_answers_request_responses = cls()
+        ha = d.pop("ha")
 
-        support_answers_request_responses.additional_properties = d
-        return support_answers_request_responses
+        peers = cast(list[str], d.pop("peers"))
+
+        support_peers = cls(
+            ha=ha,
+            peers=peers,
+        )
+
+        support_peers.additional_properties = d
+        return support_peers
 
     @property
     def additional_keys(self) -> list[str]:

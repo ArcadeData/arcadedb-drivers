@@ -6,29 +6,53 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-T = TypeVar("T", bound="SupportCommentRequestScreenshots")
+from ..types import UNSET, Unset
+
+T = TypeVar("T", bound="SupportConnectStatusError")
 
 
 @_attrs_define
-class SupportCommentRequestScreenshots:
-    """Ids of held screenshots (at most 5) the reply shows: they are attached to the issue first"""
+class SupportConnectStatusError:
+    """Why the connection failed
 
+    Attributes:
+        error (str | Unset): The code of the failure
+        message (str | Unset): The failure in words
+    """
+
+    error: str | Unset = UNSET
+    message: str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        error = self.error
+
+        message = self.message
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
+        field_dict.update({})
+        if error is not UNSET:
+            field_dict["error"] = error
+        if message is not UNSET:
+            field_dict["message"] = message
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
-        support_comment_request_screenshots = cls()
+        error = d.pop("error", UNSET)
 
-        support_comment_request_screenshots.additional_properties = d
-        return support_comment_request_screenshots
+        message = d.pop("message", UNSET)
+
+        support_connect_status_error = cls(
+            error=error,
+            message=message,
+        )
+
+        support_connect_status_error.additional_properties = d
+        return support_connect_status_error
 
     @property
     def additional_keys(self) -> list[str]:

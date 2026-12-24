@@ -369,7 +369,7 @@ export interface paths {
         put?: never;
         /**
          * Transfer leadership
-         * @description Transfers Raft leadership, to the named peer when 'peerId' is given and to whichever peer Raft selects otherwise. Unknown fields in the body are rejected. Only the leader can transfer leadership: a server that is not the leader answers 409 naming the leader to reissue against, rather than routing the request there and forcing an election nobody asked for.Requires RaftHAPlugin: the route is registered on every server, but answers only where high availability is configured.
+         * @description Transfers Raft leadership, to the named peer when 'peerId' is given and to whichever peer Raft selects otherwise. Unknown fields in the body are rejected. Only the leader can transfer leadership: a server that is not the leader answers 409 naming the leader to reissue against, rather than routing the request there and forcing an election nobody asked for. A named peer the leader has no recent contact with is refused 503 with nothing sent: the leader is unchanged and the request can be retried.Requires RaftHAPlugin: the route is registered on every server, but answers only where high availability is configured.
          */
         post: operations["transferClusterLeadership"];
         delete?: never;
@@ -3385,6 +3385,42 @@ export interface components {
             }[];
         };
         /** @description The answer to a support request */
+        SupportAnswerItem: {
+            /** @description How long the query ran */
+            durationMs?: number;
+            /** @description answered, declined or failed */
+            outcome: string;
+            /** @description declined, or failed: why, at most 500 characters */
+            reason?: string;
+            /** @description The request being answered (rq_ and 8 hex digits) */
+            requestId: string;
+            /** @description answered only: the rows of the query. Masked values are replaced before they are sent; either result or text, not both */
+            result?: {
+                /** @description The columns, in the order of the values of a row */
+                columns?: {
+                    /** @description Column name */
+                    name?: string;
+                    /** @description Type of the values */
+                    type?: string;
+                }[];
+                /** @description What was masked */
+                masked?: {
+                    /** @description Cells masked one by one */
+                    cells?: number[][];
+                    /** @description Columns masked whole */
+                    columns?: string[];
+                    /** @description redact or hash */
+                    mode?: string;
+                };
+                /** @description The rows */
+                rows?: unknown[][];
+                /** @description Whether the query had more rows than are sent */
+                truncated?: boolean;
+            };
+            /** @description answered only: pasted text instead of a result, at most 20000 characters */
+            text?: string;
+        };
+        /** @description The answer to a support request */
         SupportAnswerRequest: {
             /** @description How long the query ran */
             durationMs?: number;
@@ -3392,20 +3428,43 @@ export interface components {
             outcome: string;
             /** @description declined, or failed: why, at most 500 characters */
             reason?: string;
-            /** @description answered only: {columns: [{name, type}], rows: [[...]], truncated, masked: {cells: [[row, column]], columns: [name], mode: redact|hash}}. Masked values are replaced before they are sent; either result or text, not both */
-            result?: Record<string, never>;
+            /** @description answered only: the rows of the query. Masked values are replaced before they are sent; either result or text, not both */
+            result?: {
+                /** @description The columns, in the order of the values of a row */
+                columns?: {
+                    /** @description Column name */
+                    name?: string;
+                    /** @description Type of the values */
+                    type?: string;
+                }[];
+                /** @description What was masked */
+                masked?: {
+                    /** @description Cells masked one by one */
+                    cells?: number[][];
+                    /** @description Columns masked whole */
+                    columns?: string[];
+                    /** @description redact or hash */
+                    mode?: string;
+                };
+                /** @description The rows */
+                rows?: unknown[][];
+                /** @description Whether the query had more rows than are sent */
+                truncated?: boolean;
+            };
             /** @description answered only: pasted text instead of a result, at most 20000 characters */
             text?: string;
         };
         /** @description Several answers, written as one comment */
         SupportAnswersRequest: {
-            /** @description A list of 1 to 20 answers, each as SupportAnswerRequest with its requestId */
-            responses: Record<string, never>;
+            /** @description 1 to 20 answers */
+            responses: components["schemas"]["SupportAnswerItem"][];
         };
-        /** @description The preview to send to the issue */
+        /** @description What to send to the issue: a preview, screenshots or both */
         SupportAttachRequest: {
-            /** @description Identifier returned by the preview */
-            previewId: string;
+            /** @description Identifier returned by the preview; optional with screenshots */
+            previewId?: string;
+            /** @description Ids of held screenshots (at most 5); optional with a preview */
+            screenshots?: string[];
         };
         /** @description The preview to download */
         SupportBundleRequest: {
@@ -3417,7 +3476,45 @@ export interface components {
             /** @description At most 20000 characters */
             body: string;
             /** @description Ids of held screenshots (at most 5) the reply shows: they are attached to the issue first */
-            screenshots?: Record<string, never>;
+            screenshots?: string[];
+        };
+        /** @description The code to approve in the portal */
+        SupportConnectCode: {
+            /** @description Seconds before the code expires */
+            expiresIn: number;
+            /** @description The code to compare with the one the portal shows */
+            userCode: string;
+            /** @description The portal page where the code is approved */
+            verifyUrl: string;
+        };
+        /** @description The connection to start */
+        SupportConnectRequest: {
+            /** @description Name of the key in the portal, at most 60 characters, optional */
+            label?: string;
+        };
+        /** @description The state of the last connection to the portal */
+        SupportConnectStatus: {
+            /** @description Why the connection failed */
+            error?: {
+                /** @description The code of the failure */
+                error?: string;
+                /** @description The failure in words */
+                message?: string;
+            };
+            /** @description pending only: when the code expires, in milliseconds since the epoch */
+            expiresOn?: number;
+            /** @description The outcome of registering the installation */
+            registration?: {
+                [key: string]: unknown;
+            };
+            /** @description none, pending, connected, expired, denied, error or cancelled */
+            status: string;
+            /** @description pending only: the code to approve */
+            userCode?: string;
+            /** @description pending only: the portal page where the code is approved */
+            verifyUrl?: string;
+            /** @description The workspace the server was connected to */
+            workspaceName?: string;
         };
         /** @description A support issue */
         SupportCreateIssueRequest: {
@@ -3427,21 +3524,52 @@ export interface components {
             kind?: string;
             /** @description Preview whose files are attached, optional */
             previewId?: string;
-            /** @description S1, S2, S3 or S4 */
-            severity: string;
+            /** @description Ids of held screenshots (at most 5) to attach, optional */
+            screenshots?: string[];
+            /** @description S1, S2, S3 or S4 (default S3) */
+            severity?: string;
             /** @description 1 to 200 characters */
             title: string;
+        };
+        /** @description What one node answered */
+        SupportPeerQueryNode: {
+            /** @description failed only: why the node has no records */
+            error?: string;
+            /** @description Name of the node */
+            node: string;
+            /** @description ok only: the records of the query */
+            records?: {
+                [key: string]: unknown;
+            }[];
+            /** @description ok or failed */
+            status: string;
+            /** @description ok only: whether the records were cut at the row limit */
+            truncated?: boolean;
         };
         /** @description A read-only query to run on other cluster nodes */
         SupportPeerQueryRequest: {
             /** @description The database name */
-            database?: string;
+            database: string;
             /** @description sql or opencypher */
-            language?: string;
+            language: string;
             /** @description 'all' or the name of one cluster node (default all) */
             nodes?: string;
             /** @description The statement (1 to 2000 characters) */
-            statement?: string;
+            statement: string;
+        };
+        /** @description The query on every node asked */
+        SupportPeerQueryResult: {
+            /** @description Whether this server has other members of a cluster to ask */
+            ha: boolean;
+            /** @description One entry per node asked */
+            nodes: components["schemas"]["SupportPeerQueryNode"][];
+        };
+        /** @description The other members of the cluster */
+        SupportPeers: {
+            /** @description Whether this server has other members of a cluster to ask */
+            ha: boolean;
+            /** @description The names, without addresses */
+            peers: string[];
         };
         /** @description The redacted files, ready to send or download */
         SupportPreview: {
@@ -5588,6 +5716,16 @@ export interface operations {
             };
             /** @description Internal server error */
             500: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestIdHeader"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
                 headers: {
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
                     [name: string]: unknown;
@@ -8503,7 +8641,9 @@ export interface operations {
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["SupportConnectStatus"];
+                };
             };
             /** @description Unauthorized */
             401: {
@@ -8537,15 +8677,22 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        /** @description How to name the key */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SupportConnectRequest"];
+            };
+        };
         responses: {
-            /** @description The code to show: {userCode, verifyUrl, expiresIn} */
+            /** @description The code to show */
             200: {
                 headers: {
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["SupportConnectCode"];
+                };
             };
             /** @description Unauthorized */
             401: {
@@ -8661,13 +8808,17 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description What the portal did with the installation */
+            /** @description What the portal did with the installation, as it answers */
             200: {
                 headers: {
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
             };
             /** @description Unauthorized */
             401: {
@@ -9236,7 +9387,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        /** @description The preview to send */
+        /** @description What to send */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SupportAttachRequest"];
@@ -9788,7 +9939,9 @@ export interface operations {
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["SupportPeerQueryResult"];
+                };
             };
             /** @description Bad request */
             400: {
@@ -9848,7 +10001,9 @@ export interface operations {
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["SupportPeers"];
+                };
             };
             /** @description Unauthorized */
             401: {

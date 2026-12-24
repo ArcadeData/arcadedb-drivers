@@ -1,11 +1,12 @@
 from http import HTTPStatus
-from typing import Any, cast
+from typing import Any
 
 import httpx2
 
 from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.error_response import ErrorResponse
+from ...models.register_support_installation_response_200 import RegisterSupportInstallationResponse200
 from ...types import UNSET, Response, Unset
 
 
@@ -26,9 +27,12 @@ def _get_kwargs(
     return _kwargs
 
 
-def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> Any | ErrorResponse | None:
+def _parse_response(
+    *, client: AuthenticatedClient | Client, response: httpx2.Response
+) -> ErrorResponse | RegisterSupportInstallationResponse200 | None:
     if response.status_code == 200:
-        response_200 = cast(Any, None)
+        response_200 = RegisterSupportInstallationResponse200.from_dict(response.json())
+
         return response_200
 
     if response.status_code == 401:
@@ -59,7 +63,7 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx2.Response
-) -> Response[Any | ErrorResponse]:
+) -> Response[ErrorResponse | RegisterSupportInstallationResponse200]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -72,7 +76,7 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
     x_request_id: str | Unset = UNSET,
-) -> Response[Any | ErrorResponse]:
+) -> Response[ErrorResponse | RegisterSupportInstallationResponse200]:
     """Register this server as an installation in the portal
 
      Sends the redacted diagnostics of this server to the portal, which creates the installation in the
@@ -91,7 +95,7 @@ def sync_detailed(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | ErrorResponse]
+        Response[ErrorResponse | RegisterSupportInstallationResponse200]
     """
 
     kwargs = _get_kwargs(
@@ -109,7 +113,7 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
     x_request_id: str | Unset = UNSET,
-) -> Any | ErrorResponse | None:
+) -> ErrorResponse | RegisterSupportInstallationResponse200 | None:
     """Register this server as an installation in the portal
 
      Sends the redacted diagnostics of this server to the portal, which creates the installation in the
@@ -128,7 +132,7 @@ def sync(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Any | ErrorResponse
+        ErrorResponse | RegisterSupportInstallationResponse200
     """
 
     return sync_detailed(
@@ -141,7 +145,7 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
     x_request_id: str | Unset = UNSET,
-) -> Response[Any | ErrorResponse]:
+) -> Response[ErrorResponse | RegisterSupportInstallationResponse200]:
     """Register this server as an installation in the portal
 
      Sends the redacted diagnostics of this server to the portal, which creates the installation in the
@@ -160,7 +164,7 @@ async def asyncio_detailed(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | ErrorResponse]
+        Response[ErrorResponse | RegisterSupportInstallationResponse200]
     """
 
     kwargs = _get_kwargs(
@@ -176,7 +180,7 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
     x_request_id: str | Unset = UNSET,
-) -> Any | ErrorResponse | None:
+) -> ErrorResponse | RegisterSupportInstallationResponse200 | None:
     """Register this server as an installation in the portal
 
      Sends the redacted diagnostics of this server to the portal, which creates the installation in the
@@ -195,7 +199,7 @@ async def asyncio(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Any | ErrorResponse
+        ErrorResponse | RegisterSupportInstallationResponse200
     """
 
     return (

@@ -23,9 +23,8 @@ class SupportAnswerRequest:
         outcome (str): answered, declined or failed
         duration_ms (int | Unset): How long the query ran
         reason (str | Unset): declined, or failed: why, at most 500 characters
-        result (SupportAnswerRequestResult | Unset): answered only: {columns: [{name, type}], rows: [[...]], truncated,
-            masked: {cells: [[row, column]], columns: [name], mode: redact|hash}}. Masked values are replaced before they
-            are sent; either result or text, not both
+        result (SupportAnswerRequestResult | Unset): answered only: the rows of the query. Masked values are replaced
+            before they are sent; either result or text, not both
         text (str | Unset): answered only: pasted text instead of a result, at most 20000 characters
     """
 

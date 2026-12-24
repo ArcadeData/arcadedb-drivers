@@ -66,6 +66,11 @@ def _parse_response(
 
         return response_500
 
+    if response.status_code == 503:
+        response_503 = ErrorResponse.from_dict(response.json())
+
+        return response_503
+
     if client.raise_on_unexpected_status:
         raise errors.UnexpectedStatus(response.status_code, response.content)
     else:
@@ -94,8 +99,10 @@ def sync_detailed(
      Transfers Raft leadership, to the named peer when 'peerId' is given and to whichever peer Raft
     selects otherwise. Unknown fields in the body are rejected. Only the leader can transfer leadership:
     a server that is not the leader answers 409 naming the leader to reissue against, rather than
-    routing the request there and forcing an election nobody asked for.Requires RaftHAPlugin: the route
-    is registered on every server, but answers only where high availability is configured.
+    routing the request there and forcing an election nobody asked for. A named peer the leader has no
+    recent contact with is refused 503 with nothing sent: the leader is unchanged and the request can be
+    retried.Requires RaftHAPlugin: the route is registered on every server, but answers only where high
+    availability is configured.
 
     Args:
         x_request_id (str | Unset):
@@ -133,8 +140,10 @@ def sync(
      Transfers Raft leadership, to the named peer when 'peerId' is given and to whichever peer Raft
     selects otherwise. Unknown fields in the body are rejected. Only the leader can transfer leadership:
     a server that is not the leader answers 409 naming the leader to reissue against, rather than
-    routing the request there and forcing an election nobody asked for.Requires RaftHAPlugin: the route
-    is registered on every server, but answers only where high availability is configured.
+    routing the request there and forcing an election nobody asked for. A named peer the leader has no
+    recent contact with is refused 503 with nothing sent: the leader is unchanged and the request can be
+    retried.Requires RaftHAPlugin: the route is registered on every server, but answers only where high
+    availability is configured.
 
     Args:
         x_request_id (str | Unset):
@@ -167,8 +176,10 @@ async def asyncio_detailed(
      Transfers Raft leadership, to the named peer when 'peerId' is given and to whichever peer Raft
     selects otherwise. Unknown fields in the body are rejected. Only the leader can transfer leadership:
     a server that is not the leader answers 409 naming the leader to reissue against, rather than
-    routing the request there and forcing an election nobody asked for.Requires RaftHAPlugin: the route
-    is registered on every server, but answers only where high availability is configured.
+    routing the request there and forcing an election nobody asked for. A named peer the leader has no
+    recent contact with is refused 503 with nothing sent: the leader is unchanged and the request can be
+    retried.Requires RaftHAPlugin: the route is registered on every server, but answers only where high
+    availability is configured.
 
     Args:
         x_request_id (str | Unset):
@@ -204,8 +215,10 @@ async def asyncio(
      Transfers Raft leadership, to the named peer when 'peerId' is given and to whichever peer Raft
     selects otherwise. Unknown fields in the body are rejected. Only the leader can transfer leadership:
     a server that is not the leader answers 409 naming the leader to reissue against, rather than
-    routing the request there and forcing an election nobody asked for.Requires RaftHAPlugin: the route
-    is registered on every server, but answers only where high availability is configured.
+    routing the request there and forcing an election nobody asked for. A named peer the leader has no
+    recent contact with is refused 503 with nothing sent: the leader is unchanged and the request can be
+    retried.Requires RaftHAPlugin: the route is registered on every server, but answers only where high
+    availability is configured.
 
     Args:
         x_request_id (str | Unset):

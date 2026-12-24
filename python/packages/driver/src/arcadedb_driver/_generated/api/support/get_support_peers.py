@@ -1,11 +1,12 @@
 from http import HTTPStatus
-from typing import Any, cast
+from typing import Any
 
 import httpx2
 
 from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.error_response import ErrorResponse
+from ...models.support_peers import SupportPeers
 from ...types import Response
 
 
@@ -19,9 +20,12 @@ def _get_kwargs() -> dict[str, Any]:
     return _kwargs
 
 
-def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> Any | ErrorResponse | None:
+def _parse_response(
+    *, client: AuthenticatedClient | Client, response: httpx2.Response
+) -> ErrorResponse | SupportPeers | None:
     if response.status_code == 200:
-        response_200 = cast(Any, None)
+        response_200 = SupportPeers.from_dict(response.json())
+
         return response_200
 
     if response.status_code == 401:
@@ -42,7 +46,7 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx2.Response
-) -> Response[Any | ErrorResponse]:
+) -> Response[ErrorResponse | SupportPeers]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -54,7 +58,7 @@ def _build_response(
 def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
-) -> Response[Any | ErrorResponse]:
+) -> Response[ErrorResponse | SupportPeers]:
     """The other members of the cluster, by name
 
      {ha: boolean, peers: [name]}: the names Studio offers as targets of a support request. No addresses
@@ -66,7 +70,7 @@ def sync_detailed(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | ErrorResponse]
+        Response[ErrorResponse | SupportPeers]
     """
 
     kwargs = _get_kwargs()
@@ -81,7 +85,7 @@ def sync_detailed(
 def sync(
     *,
     client: AuthenticatedClient | Client,
-) -> Any | ErrorResponse | None:
+) -> ErrorResponse | SupportPeers | None:
     """The other members of the cluster, by name
 
      {ha: boolean, peers: [name]}: the names Studio offers as targets of a support request. No addresses
@@ -93,7 +97,7 @@ def sync(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Any | ErrorResponse
+        ErrorResponse | SupportPeers
     """
 
     return sync_detailed(
@@ -104,7 +108,7 @@ def sync(
 async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
-) -> Response[Any | ErrorResponse]:
+) -> Response[ErrorResponse | SupportPeers]:
     """The other members of the cluster, by name
 
      {ha: boolean, peers: [name]}: the names Studio offers as targets of a support request. No addresses
@@ -116,7 +120,7 @@ async def asyncio_detailed(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | ErrorResponse]
+        Response[ErrorResponse | SupportPeers]
     """
 
     kwargs = _get_kwargs()
@@ -129,7 +133,7 @@ async def asyncio_detailed(
 async def asyncio(
     *,
     client: AuthenticatedClient | Client,
-) -> Any | ErrorResponse | None:
+) -> ErrorResponse | SupportPeers | None:
     """The other members of the cluster, by name
 
      {ha: boolean, peers: [name]}: the names Studio offers as targets of a support request. No addresses
@@ -141,7 +145,7 @@ async def asyncio(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Any | ErrorResponse
+        ErrorResponse | SupportPeers
     """
 
     return (

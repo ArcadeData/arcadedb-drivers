@@ -129,7 +129,7 @@ def sync_detailed(
     Args:
         number (str):
         x_request_id (str | Unset):
-        body (SupportAttachRequest): The preview to send to the issue
+        body (SupportAttachRequest): What to send to the issue: a preview, screenshots or both
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -169,7 +169,7 @@ def sync(
     Args:
         number (str):
         x_request_id (str | Unset):
-        body (SupportAttachRequest): The preview to send to the issue
+        body (SupportAttachRequest): What to send to the issue: a preview, screenshots or both
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -204,7 +204,7 @@ async def asyncio_detailed(
     Args:
         number (str):
         x_request_id (str | Unset):
-        body (SupportAttachRequest): The preview to send to the issue
+        body (SupportAttachRequest): What to send to the issue: a preview, screenshots or both
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -242,7 +242,7 @@ async def asyncio(
     Args:
         number (str):
         x_request_id (str | Unset):
-        body (SupportAttachRequest): The preview to send to the issue
+        body (SupportAttachRequest): What to send to the issue: a preview, screenshots or both
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

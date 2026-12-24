@@ -210,6 +210,7 @@ from .query_response_result_type_1 import QueryResponseResultType1
 from .query_response_result_type_1_edges_item import QueryResponseResultType1EdgesItem
 from .query_response_result_type_1_records_item import QueryResponseResultType1RecordsItem
 from .query_response_result_type_1_vertices_item import QueryResponseResultType1VerticesItem
+from .register_support_installation_response_200 import RegisterSupportInstallationResponse200
 from .running_query import RunningQuery
 from .save_group_request import SaveGroupRequest
 from .save_group_request_types import SaveGroupRequestTypes
@@ -227,16 +228,29 @@ from .server_info_settings_item import ServerInfoSettingsItem
 from .session_list import SessionList
 from .session_list_result_item import SessionListResultItem
 from .stage_support_screenshot_response_201 import StageSupportScreenshotResponse201
+from .support_answer_item import SupportAnswerItem
+from .support_answer_item_result import SupportAnswerItemResult
+from .support_answer_item_result_columns_item import SupportAnswerItemResultColumnsItem
+from .support_answer_item_result_masked import SupportAnswerItemResultMasked
 from .support_answer_request import SupportAnswerRequest
 from .support_answer_request_result import SupportAnswerRequestResult
+from .support_answer_request_result_columns_item import SupportAnswerRequestResultColumnsItem
+from .support_answer_request_result_masked import SupportAnswerRequestResultMasked
 from .support_answers_request import SupportAnswersRequest
-from .support_answers_request_responses import SupportAnswersRequestResponses
 from .support_attach_request import SupportAttachRequest
 from .support_bundle_request import SupportBundleRequest
 from .support_comment_request import SupportCommentRequest
-from .support_comment_request_screenshots import SupportCommentRequestScreenshots
+from .support_connect_code import SupportConnectCode
+from .support_connect_request import SupportConnectRequest
+from .support_connect_status import SupportConnectStatus
+from .support_connect_status_error import SupportConnectStatusError
+from .support_connect_status_registration import SupportConnectStatusRegistration
 from .support_create_issue_request import SupportCreateIssueRequest
+from .support_peer_query_node import SupportPeerQueryNode
+from .support_peer_query_node_records_item import SupportPeerQueryNodeRecordsItem
 from .support_peer_query_request import SupportPeerQueryRequest
+from .support_peer_query_result import SupportPeerQueryResult
+from .support_peers import SupportPeers
 from .support_preview import SupportPreview
 from .support_preview_files_item import SupportPreviewFilesItem
 from .support_preview_log_time_zone import SupportPreviewLogTimeZone
@@ -484,6 +498,7 @@ __all__ = (
     "QueryResponseResultType1EdgesItem",
     "QueryResponseResultType1RecordsItem",
     "QueryResponseResultType1VerticesItem",
+    "RegisterSupportInstallationResponse200",
     "RunningQuery",
     "SaveGroupRequest",
     "SaveGroupRequestTypes",
@@ -501,16 +516,29 @@ __all__ = (
     "SessionList",
     "SessionListResultItem",
     "StageSupportScreenshotResponse201",
+    "SupportAnswerItem",
+    "SupportAnswerItemResult",
+    "SupportAnswerItemResultColumnsItem",
+    "SupportAnswerItemResultMasked",
     "SupportAnswerRequest",
     "SupportAnswerRequestResult",
+    "SupportAnswerRequestResultColumnsItem",
+    "SupportAnswerRequestResultMasked",
     "SupportAnswersRequest",
-    "SupportAnswersRequestResponses",
     "SupportAttachRequest",
     "SupportBundleRequest",
     "SupportCommentRequest",
-    "SupportCommentRequestScreenshots",
+    "SupportConnectCode",
+    "SupportConnectRequest",
+    "SupportConnectStatus",
+    "SupportConnectStatusError",
+    "SupportConnectStatusRegistration",
     "SupportCreateIssueRequest",
+    "SupportPeerQueryNode",
+    "SupportPeerQueryNodeRecordsItem",
     "SupportPeerQueryRequest",
+    "SupportPeerQueryResult",
+    "SupportPeers",
     "SupportPreview",
     "SupportPreviewFilesItem",
     "SupportPreviewLogTimeZone",

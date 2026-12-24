@@ -1,16 +1,19 @@
 from http import HTTPStatus
-from typing import Any, cast
+from typing import Any
 
 import httpx2
 
 from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.error_response import ErrorResponse
+from ...models.support_connect_code import SupportConnectCode
+from ...models.support_connect_request import SupportConnectRequest
 from ...types import UNSET, Response, Unset
 
 
 def _get_kwargs(
     *,
+    body: SupportConnectRequest | Unset = UNSET,
     x_request_id: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
@@ -22,13 +25,21 @@ def _get_kwargs(
         "url": "/api/v1/server/support/connect",
     }
 
+    if not isinstance(body, Unset):
+        _kwargs["json"] = body.to_dict()
+
+    headers["Content-Type"] = "application/json"
+
     _kwargs["headers"] = headers
     return _kwargs
 
 
-def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> Any | ErrorResponse | None:
+def _parse_response(
+    *, client: AuthenticatedClient | Client, response: httpx2.Response
+) -> ErrorResponse | SupportConnectCode | None:
     if response.status_code == 200:
-        response_200 = cast(Any, None)
+        response_200 = SupportConnectCode.from_dict(response.json())
+
         return response_200
 
     if response.status_code == 401:
@@ -69,7 +80,7 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx2.Response
-) -> Response[Any | ErrorResponse]:
+) -> Response[ErrorResponse | SupportConnectCode]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -81,8 +92,9 @@ def _build_response(
 def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
+    body: SupportConnectRequest | Unset = UNSET,
     x_request_id: str | Unset = UNSET,
-) -> Response[Any | ErrorResponse]:
+) -> Response[ErrorResponse | SupportConnectCode]:
     """Start connecting this server to the portal
 
      Asks the portal for a code ('device authorization'): answers {userCode, verifyUrl, expiresIn}.
@@ -104,16 +116,18 @@ def sync_detailed(
 
     Args:
         x_request_id (str | Unset):
+        body (SupportConnectRequest | Unset): The connection to start
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | ErrorResponse]
+        Response[ErrorResponse | SupportConnectCode]
     """
 
     kwargs = _get_kwargs(
+        body=body,
         x_request_id=x_request_id,
     )
 
@@ -127,8 +141,9 @@ def sync_detailed(
 def sync(
     *,
     client: AuthenticatedClient | Client,
+    body: SupportConnectRequest | Unset = UNSET,
     x_request_id: str | Unset = UNSET,
-) -> Any | ErrorResponse | None:
+) -> ErrorResponse | SupportConnectCode | None:
     """Start connecting this server to the portal
 
      Asks the portal for a code ('device authorization'): answers {userCode, verifyUrl, expiresIn}.
@@ -150,17 +165,19 @@ def sync(
 
     Args:
         x_request_id (str | Unset):
+        body (SupportConnectRequest | Unset): The connection to start
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Any | ErrorResponse
+        ErrorResponse | SupportConnectCode
     """
 
     return sync_detailed(
         client=client,
+        body=body,
         x_request_id=x_request_id,
     ).parsed
 
@@ -168,8 +185,9 @@ def sync(
 async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
+    body: SupportConnectRequest | Unset = UNSET,
     x_request_id: str | Unset = UNSET,
-) -> Response[Any | ErrorResponse]:
+) -> Response[ErrorResponse | SupportConnectCode]:
     """Start connecting this server to the portal
 
      Asks the portal for a code ('device authorization'): answers {userCode, verifyUrl, expiresIn}.
@@ -191,16 +209,18 @@ async def asyncio_detailed(
 
     Args:
         x_request_id (str | Unset):
+        body (SupportConnectRequest | Unset): The connection to start
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | ErrorResponse]
+        Response[ErrorResponse | SupportConnectCode]
     """
 
     kwargs = _get_kwargs(
+        body=body,
         x_request_id=x_request_id,
     )
 
@@ -212,8 +232,9 @@ async def asyncio_detailed(
 async def asyncio(
     *,
     client: AuthenticatedClient | Client,
+    body: SupportConnectRequest | Unset = UNSET,
     x_request_id: str | Unset = UNSET,
-) -> Any | ErrorResponse | None:
+) -> ErrorResponse | SupportConnectCode | None:
     """Start connecting this server to the portal
 
      Asks the portal for a code ('device authorization'): answers {userCode, verifyUrl, expiresIn}.
@@ -235,18 +256,20 @@ async def asyncio(
 
     Args:
         x_request_id (str | Unset):
+        body (SupportConnectRequest | Unset): The connection to start
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Any | ErrorResponse
+        ErrorResponse | SupportConnectCode
     """
 
     return (
         await asyncio_detailed(
             client=client,
+            body=body,
             x_request_id=x_request_id,
         )
     ).parsed

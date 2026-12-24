@@ -1,5 +1,5 @@
 from http import HTTPStatus
-from typing import Any, cast
+from typing import Any
 
 import httpx2
 
@@ -7,6 +7,7 @@ from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.error_response import ErrorResponse
 from ...models.support_peer_query_request import SupportPeerQueryRequest
+from ...models.support_peer_query_result import SupportPeerQueryResult
 from ...types import UNSET, Response, Unset
 
 
@@ -32,9 +33,12 @@ def _get_kwargs(
     return _kwargs
 
 
-def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> Any | ErrorResponse | None:
+def _parse_response(
+    *, client: AuthenticatedClient | Client, response: httpx2.Response
+) -> ErrorResponse | SupportPeerQueryResult | None:
     if response.status_code == 200:
-        response_200 = cast(Any, None)
+        response_200 = SupportPeerQueryResult.from_dict(response.json())
+
         return response_200
 
     if response.status_code == 400:
@@ -65,7 +69,7 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx2.Response
-) -> Response[Any | ErrorResponse]:
+) -> Response[ErrorResponse | SupportPeerQueryResult]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -79,7 +83,7 @@ def sync_detailed(
     client: AuthenticatedClient | Client,
     body: SupportPeerQueryRequest,
     x_request_id: str | Unset = UNSET,
-) -> Response[Any | ErrorResponse]:
+) -> Response[ErrorResponse | SupportPeerQueryResult]:
     """Run a read-only support query on other cluster nodes
 
      Runs the statement of a support request on the OTHER members of the cluster ('all' or one named
@@ -104,7 +108,7 @@ def sync_detailed(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | ErrorResponse]
+        Response[ErrorResponse | SupportPeerQueryResult]
     """
 
     kwargs = _get_kwargs(
@@ -124,7 +128,7 @@ def sync(
     client: AuthenticatedClient | Client,
     body: SupportPeerQueryRequest,
     x_request_id: str | Unset = UNSET,
-) -> Any | ErrorResponse | None:
+) -> ErrorResponse | SupportPeerQueryResult | None:
     """Run a read-only support query on other cluster nodes
 
      Runs the statement of a support request on the OTHER members of the cluster ('all' or one named
@@ -149,7 +153,7 @@ def sync(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Any | ErrorResponse
+        ErrorResponse | SupportPeerQueryResult
     """
 
     return sync_detailed(
@@ -164,7 +168,7 @@ async def asyncio_detailed(
     client: AuthenticatedClient | Client,
     body: SupportPeerQueryRequest,
     x_request_id: str | Unset = UNSET,
-) -> Response[Any | ErrorResponse]:
+) -> Response[ErrorResponse | SupportPeerQueryResult]:
     """Run a read-only support query on other cluster nodes
 
      Runs the statement of a support request on the OTHER members of the cluster ('all' or one named
@@ -189,7 +193,7 @@ async def asyncio_detailed(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | ErrorResponse]
+        Response[ErrorResponse | SupportPeerQueryResult]
     """
 
     kwargs = _get_kwargs(
@@ -207,7 +211,7 @@ async def asyncio(
     client: AuthenticatedClient | Client,
     body: SupportPeerQueryRequest,
     x_request_id: str | Unset = UNSET,
-) -> Any | ErrorResponse | None:
+) -> ErrorResponse | SupportPeerQueryResult | None:
     """Run a read-only support query on other cluster nodes
 
      Runs the statement of a support request on the OTHER members of the cluster ('all' or one named
@@ -232,7 +236,7 @@ async def asyncio(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Any | ErrorResponse
+        ErrorResponse | SupportPeerQueryResult
     """
 
     return (

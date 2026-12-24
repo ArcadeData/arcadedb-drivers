@@ -2985,6 +2985,54 @@ type SessionList struct {
 	} `json:"result"`
 }
 
+// SupportAnswerItem The answer to a support request
+type SupportAnswerItem struct {
+	// DurationMs How long the query ran
+	DurationMs *int `json:"durationMs,omitempty"`
+
+	// Outcome answered, declined or failed
+	Outcome string `json:"outcome"`
+
+	// Reason declined, or failed: why, at most 500 characters
+	Reason *string `json:"reason,omitempty"`
+
+	// RequestId The request being answered (rq_ and 8 hex digits)
+	RequestId string `json:"requestId"`
+
+	// Result answered only: the rows of the query. Masked values are replaced before they are sent; either result or text, not both
+	Result *struct {
+		// Columns The columns, in the order of the values of a row
+		Columns *[]struct {
+			// Name Column name
+			Name *string `json:"name,omitempty"`
+
+			// Type Type of the values
+			Type *string `json:"type,omitempty"`
+		} `json:"columns,omitempty"`
+
+		// Masked What was masked
+		Masked *struct {
+			// Cells Cells masked one by one
+			Cells *[][]int `json:"cells,omitempty"`
+
+			// Columns Columns masked whole
+			Columns *[]string `json:"columns,omitempty"`
+
+			// Mode redact or hash
+			Mode *string `json:"mode,omitempty"`
+		} `json:"masked,omitempty"`
+
+		// Rows The rows
+		Rows *[][]any `json:"rows,omitempty"`
+
+		// Truncated Whether the query had more rows than are sent
+		Truncated *bool `json:"truncated,omitempty"`
+	} `json:"result,omitempty"`
+
+	// Text answered only: pasted text instead of a result, at most 20000 characters
+	Text *string `json:"text,omitempty"`
+}
+
 // SupportAnswerRequest The answer to a support request
 type SupportAnswerRequest struct {
 	// DurationMs How long the query ran
@@ -2996,8 +3044,35 @@ type SupportAnswerRequest struct {
 	// Reason declined, or failed: why, at most 500 characters
 	Reason *string `json:"reason,omitempty"`
 
-	// Result answered only: {columns: [{name, type}], rows: [[...]], truncated, masked: {cells: [[row, column]], columns: [name], mode: redact|hash}}. Masked values are replaced before they are sent; either result or text, not both
-	Result *map[string]any `json:"result,omitempty"`
+	// Result answered only: the rows of the query. Masked values are replaced before they are sent; either result or text, not both
+	Result *struct {
+		// Columns The columns, in the order of the values of a row
+		Columns *[]struct {
+			// Name Column name
+			Name *string `json:"name,omitempty"`
+
+			// Type Type of the values
+			Type *string `json:"type,omitempty"`
+		} `json:"columns,omitempty"`
+
+		// Masked What was masked
+		Masked *struct {
+			// Cells Cells masked one by one
+			Cells *[][]int `json:"cells,omitempty"`
+
+			// Columns Columns masked whole
+			Columns *[]string `json:"columns,omitempty"`
+
+			// Mode redact or hash
+			Mode *string `json:"mode,omitempty"`
+		} `json:"masked,omitempty"`
+
+		// Rows The rows
+		Rows *[][]any `json:"rows,omitempty"`
+
+		// Truncated Whether the query had more rows than are sent
+		Truncated *bool `json:"truncated,omitempty"`
+	} `json:"result,omitempty"`
 
 	// Text answered only: pasted text instead of a result, at most 20000 characters
 	Text *string `json:"text,omitempty"`
@@ -3005,14 +3080,17 @@ type SupportAnswerRequest struct {
 
 // SupportAnswersRequest Several answers, written as one comment
 type SupportAnswersRequest struct {
-	// Responses A list of 1 to 20 answers, each as SupportAnswerRequest with its requestId
-	Responses map[string]any `json:"responses"`
+	// Responses 1 to 20 answers
+	Responses []SupportAnswerItem `json:"responses"`
 }
 
-// SupportAttachRequest The preview to send to the issue
+// SupportAttachRequest What to send to the issue: a preview, screenshots or both
 type SupportAttachRequest struct {
-	// PreviewId Identifier returned by the preview
-	PreviewId string `json:"previewId"`
+	// PreviewId Identifier returned by the preview; optional with screenshots
+	PreviewId *string `json:"previewId,omitempty"`
+
+	// Screenshots Ids of held screenshots (at most 5); optional with a preview
+	Screenshots *[]string `json:"screenshots,omitempty"`
 }
 
 // SupportBundleRequest The preview to download
@@ -3027,7 +3105,55 @@ type SupportCommentRequest struct {
 	Body string `json:"body"`
 
 	// Screenshots Ids of held screenshots (at most 5) the reply shows: they are attached to the issue first
-	Screenshots *map[string]any `json:"screenshots,omitempty"`
+	Screenshots *[]string `json:"screenshots,omitempty"`
+}
+
+// SupportConnectCode The code to approve in the portal
+type SupportConnectCode struct {
+	// ExpiresIn Seconds before the code expires
+	ExpiresIn int `json:"expiresIn"`
+
+	// UserCode The code to compare with the one the portal shows
+	UserCode string `json:"userCode"`
+
+	// VerifyUrl The portal page where the code is approved
+	VerifyUrl string `json:"verifyUrl"`
+}
+
+// SupportConnectRequest The connection to start
+type SupportConnectRequest struct {
+	// Label Name of the key in the portal, at most 60 characters, optional
+	Label *string `json:"label,omitempty"`
+}
+
+// SupportConnectStatus The state of the last connection to the portal
+type SupportConnectStatus struct {
+	// Error Why the connection failed
+	Error *struct {
+		// Error The code of the failure
+		Error *string `json:"error,omitempty"`
+
+		// Message The failure in words
+		Message *string `json:"message,omitempty"`
+	} `json:"error,omitempty"`
+
+	// ExpiresOn pending only: when the code expires, in milliseconds since the epoch
+	ExpiresOn *int `json:"expiresOn,omitempty"`
+
+	// Registration The outcome of registering the installation
+	Registration *map[string]any `json:"registration,omitempty"`
+
+	// Status none, pending, connected, expired, denied, error or cancelled
+	Status string `json:"status"`
+
+	// UserCode pending only: the code to approve
+	UserCode *string `json:"userCode,omitempty"`
+
+	// VerifyUrl pending only: the portal page where the code is approved
+	VerifyUrl *string `json:"verifyUrl,omitempty"`
+
+	// WorkspaceName The workspace the server was connected to
+	WorkspaceName *string `json:"workspaceName,omitempty"`
 }
 
 // SupportCreateIssueRequest A support issue
@@ -3041,26 +3167,65 @@ type SupportCreateIssueRequest struct {
 	// PreviewId Preview whose files are attached, optional
 	PreviewId *string `json:"previewId,omitempty"`
 
-	// Severity S1, S2, S3 or S4
-	Severity string `json:"severity"`
+	// Screenshots Ids of held screenshots (at most 5) to attach, optional
+	Screenshots *[]string `json:"screenshots,omitempty"`
+
+	// Severity S1, S2, S3 or S4 (default S3)
+	Severity *string `json:"severity,omitempty"`
 
 	// Title 1 to 200 characters
 	Title string `json:"title"`
 }
 
+// SupportPeerQueryNode What one node answered
+type SupportPeerQueryNode struct {
+	// Error failed only: why the node has no records
+	Error *string `json:"error,omitempty"`
+
+	// Node Name of the node
+	Node string `json:"node"`
+
+	// Records ok only: the records of the query
+	Records *[]map[string]any `json:"records,omitempty"`
+
+	// Status ok or failed
+	Status string `json:"status"`
+
+	// Truncated ok only: whether the records were cut at the row limit
+	Truncated *bool `json:"truncated,omitempty"`
+}
+
 // SupportPeerQueryRequest A read-only query to run on other cluster nodes
 type SupportPeerQueryRequest struct {
 	// Database The database name
-	Database *string `json:"database,omitempty"`
+	Database string `json:"database"`
 
 	// Language sql or opencypher
-	Language *string `json:"language,omitempty"`
+	Language string `json:"language"`
 
 	// Nodes 'all' or the name of one cluster node (default all)
 	Nodes *string `json:"nodes,omitempty"`
 
 	// Statement The statement (1 to 2000 characters)
-	Statement *string `json:"statement,omitempty"`
+	Statement string `json:"statement"`
+}
+
+// SupportPeerQueryResult The query on every node asked
+type SupportPeerQueryResult struct {
+	// Ha Whether this server has other members of a cluster to ask
+	Ha bool `json:"ha"`
+
+	// Nodes One entry per node asked
+	Nodes []SupportPeerQueryNode `json:"nodes"`
+}
+
+// SupportPeers The other members of the cluster
+type SupportPeers struct {
+	// Ha Whether this server has other members of a cluster to ask
+	Ha bool `json:"ha"`
+
+	// Peers The names, without addresses
+	Peers []string `json:"peers"`
 }
 
 // SupportPreview The redacted files, ready to send or download
@@ -4234,6 +4399,9 @@ type CreateOrUpdateGroupJSONRequestBody = SaveGroupRequest
 
 // DownloadSupportBundleJSONRequestBody defines body for DownloadSupportBundle for application/json ContentType.
 type DownloadSupportBundleJSONRequestBody = SupportBundleRequest
+
+// StartSupportConnectJSONRequestBody defines body for StartSupportConnect for application/json ContentType.
+type StartSupportConnectJSONRequestBody = SupportConnectRequest
 
 // CreateSupportIssueJSONRequestBody defines body for CreateSupportIssue for application/json ContentType.
 type CreateSupportIssueJSONRequestBody = SupportCreateIssueRequest
@@ -6015,7 +6183,7 @@ type ClientInterface interface {
 
 	// TransferClusterLeadershipWithBody Transfer leadership
 	//
-	// Transfers Raft leadership, to the named peer when 'peerId' is given and to whichever peer Raft selects otherwise. Unknown fields in the body are rejected. Only the leader can transfer leadership: a server that is not the leader answers 409 naming the leader to reissue against, rather than routing the request there and forcing an election nobody asked for.Requires RaftHAPlugin: the route is registered on every server, but answers only where high availability is configured.
+	// Transfers Raft leadership, to the named peer when 'peerId' is given and to whichever peer Raft selects otherwise. Unknown fields in the body are rejected. Only the leader can transfer leadership: a server that is not the leader answers 409 naming the leader to reissue against, rather than routing the request there and forcing an election nobody asked for. A named peer the leader has no recent contact with is refused 503 with nothing sent: the leader is unchanged and the request can be retried.Requires RaftHAPlugin: the route is registered on every server, but answers only where high availability is configured.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -6024,7 +6192,7 @@ type ClientInterface interface {
 
 	// TransferClusterLeadership Transfer leadership
 	//
-	// Transfers Raft leadership, to the named peer when 'peerId' is given and to whichever peer Raft selects otherwise. Unknown fields in the body are rejected. Only the leader can transfer leadership: a server that is not the leader answers 409 naming the leader to reissue against, rather than routing the request there and forcing an election nobody asked for.Requires RaftHAPlugin: the route is registered on every server, but answers only where high availability is configured.
+	// Transfers Raft leadership, to the named peer when 'peerId' is given and to whichever peer Raft selects otherwise. Unknown fields in the body are rejected. Only the leader can transfer leadership: a server that is not the leader answers 409 naming the leader to reissue against, rather than routing the request there and forcing an election nobody asked for. A named peer the leader has no recent contact with is refused 503 with nothing sent: the leader is unchanged and the request can be retried.Requires RaftHAPlugin: the route is registered on every server, but answers only where high availability is configured.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -6469,12 +6637,23 @@ type ClientInterface interface {
 	// Corresponds with GET /api/v1/server/support/connect (the `GetSupportConnect` operationId).
 	GetSupportConnect(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// StartSupportConnectWithBody Start connecting this server to the portal
+	//
+	// Asks the portal for a code ('device authorization'): answers {userCode, verifyUrl, expiresIn}. Studio shows the code and opens verifyUrl in a new tab; once a workspace owner or admin approves it there, the server receives the workspace key (never shown to the browser), stores it as a registration and registers itself as an installation. One connection waits at a time. Restricted to the root user (HTTP Basic). Without Studio, from a shell or the console ('connect portal'): `curl -s -u root:PASSWORD -X POST -H 'Content-Type: application/json' -d '{"label":"prod-1"}' http://localhost:2480/api/v1/server/support/connect` answers {"userCode":"WDJB-MJHT","verifyUrl":"https://portal.arcadedb.com/#/connect?code=WDJB-MJHT","expiresIn":600}; open verifyUrl in any browser, check that the code matches and approve; then `curl -s -u root:PASSWORD http://localhost:2480/api/v1/server/support/connect` until status is no longer 'pending' (every 2 seconds is plenty); `curl -s -u root:PASSWORD -X DELETE http://localhost:2480/api/v1/server/support/connect` stops waiting (204). The optional body field 'label' (up to 60 characters) names the key in the portal. Errors carry a code in 'error' (invalid_key, client_mismatch, scope_denied, support_not_active, not_found, too_large, rate_limited, bad_request, portal_unreachable, portal_error, not_registered, preview_not_found, bundle_too_large, preview_busy, support_stopped) and a clear message in 'message'.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v1/server/support/connect (the `StartSupportConnect` operationId).
+	StartSupportConnectWithBody(ctx context.Context, params *StartSupportConnectParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// StartSupportConnect Start connecting this server to the portal
 	//
 	// Asks the portal for a code ('device authorization'): answers {userCode, verifyUrl, expiresIn}. Studio shows the code and opens verifyUrl in a new tab; once a workspace owner or admin approves it there, the server receives the workspace key (never shown to the browser), stores it as a registration and registers itself as an installation. One connection waits at a time. Restricted to the root user (HTTP Basic). Without Studio, from a shell or the console ('connect portal'): `curl -s -u root:PASSWORD -X POST -H 'Content-Type: application/json' -d '{"label":"prod-1"}' http://localhost:2480/api/v1/server/support/connect` answers {"userCode":"WDJB-MJHT","verifyUrl":"https://portal.arcadedb.com/#/connect?code=WDJB-MJHT","expiresIn":600}; open verifyUrl in any browser, check that the code matches and approve; then `curl -s -u root:PASSWORD http://localhost:2480/api/v1/server/support/connect` until status is no longer 'pending' (every 2 seconds is plenty); `curl -s -u root:PASSWORD -X DELETE http://localhost:2480/api/v1/server/support/connect` stops waiting (204). The optional body field 'label' (up to 60 characters) names the key in the portal. Errors carry a code in 'error' (invalid_key, client_mismatch, scope_denied, support_not_active, not_found, too_large, rate_limited, bad_request, portal_unreachable, portal_error, not_registered, preview_not_found, bundle_too_large, preview_busy, support_stopped) and a clear message in 'message'.
 	//
+	// Takes a body of the `application/json` content type.
+	//
 	// Corresponds with POST /api/v1/server/support/connect (the `StartSupportConnect` operationId).
-	StartSupportConnect(ctx context.Context, params *StartSupportConnectParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+	StartSupportConnect(ctx context.Context, params *StartSupportConnectParams, body StartSupportConnectJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// RegisterSupportInstallation Register this server as an installation in the portal
 	//
@@ -7460,7 +7639,7 @@ func (c *Client) GetClusterPeerCapabilities(ctx context.Context, params *GetClus
 
 // TransferClusterLeadershipWithBody Transfer leadership
 //
-// Transfers Raft leadership, to the named peer when 'peerId' is given and to whichever peer Raft selects otherwise. Unknown fields in the body are rejected. Only the leader can transfer leadership: a server that is not the leader answers 409 naming the leader to reissue against, rather than routing the request there and forcing an election nobody asked for.Requires RaftHAPlugin: the route is registered on every server, but answers only where high availability is configured.
+// Transfers Raft leadership, to the named peer when 'peerId' is given and to whichever peer Raft selects otherwise. Unknown fields in the body are rejected. Only the leader can transfer leadership: a server that is not the leader answers 409 naming the leader to reissue against, rather than routing the request there and forcing an election nobody asked for. A named peer the leader has no recent contact with is refused 503 with nothing sent: the leader is unchanged and the request can be retried.Requires RaftHAPlugin: the route is registered on every server, but answers only where high availability is configured.
 //
 // Takes any type of body and a specified content type.
 //
@@ -7479,7 +7658,7 @@ func (c *Client) TransferClusterLeadershipWithBody(ctx context.Context, params *
 
 // TransferClusterLeadership Transfer leadership
 //
-// Transfers Raft leadership, to the named peer when 'peerId' is given and to whichever peer Raft selects otherwise. Unknown fields in the body are rejected. Only the leader can transfer leadership: a server that is not the leader answers 409 naming the leader to reissue against, rather than routing the request there and forcing an election nobody asked for.Requires RaftHAPlugin: the route is registered on every server, but answers only where high availability is configured.
+// Transfers Raft leadership, to the named peer when 'peerId' is given and to whichever peer Raft selects otherwise. Unknown fields in the body are rejected. Only the leader can transfer leadership: a server that is not the leader answers 409 naming the leader to reissue against, rather than routing the request there and forcing an election nobody asked for. A named peer the leader has no recent contact with is refused 503 with nothing sent: the leader is unchanged and the request can be retried.Requires RaftHAPlugin: the route is registered on every server, but answers only where high availability is configured.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -8434,13 +8613,34 @@ func (c *Client) GetSupportConnect(ctx context.Context, reqEditors ...RequestEdi
 	return c.Client.Do(req)
 }
 
+// StartSupportConnectWithBody Start connecting this server to the portal
+//
+// Asks the portal for a code ('device authorization'): answers {userCode, verifyUrl, expiresIn}. Studio shows the code and opens verifyUrl in a new tab; once a workspace owner or admin approves it there, the server receives the workspace key (never shown to the browser), stores it as a registration and registers itself as an installation. One connection waits at a time. Restricted to the root user (HTTP Basic). Without Studio, from a shell or the console ('connect portal'): `curl -s -u root:PASSWORD -X POST -H 'Content-Type: application/json' -d '{"label":"prod-1"}' http://localhost:2480/api/v1/server/support/connect` answers {"userCode":"WDJB-MJHT","verifyUrl":"https://portal.arcadedb.com/#/connect?code=WDJB-MJHT","expiresIn":600}; open verifyUrl in any browser, check that the code matches and approve; then `curl -s -u root:PASSWORD http://localhost:2480/api/v1/server/support/connect` until status is no longer 'pending' (every 2 seconds is plenty); `curl -s -u root:PASSWORD -X DELETE http://localhost:2480/api/v1/server/support/connect` stops waiting (204). The optional body field 'label' (up to 60 characters) names the key in the portal. Errors carry a code in 'error' (invalid_key, client_mismatch, scope_denied, support_not_active, not_found, too_large, rate_limited, bad_request, portal_unreachable, portal_error, not_registered, preview_not_found, bundle_too_large, preview_busy, support_stopped) and a clear message in 'message'.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v1/server/support/connect (the `StartSupportConnect` operationId).
+func (c *Client) StartSupportConnectWithBody(ctx context.Context, params *StartSupportConnectParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewStartSupportConnectRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // StartSupportConnect Start connecting this server to the portal
 //
 // Asks the portal for a code ('device authorization'): answers {userCode, verifyUrl, expiresIn}. Studio shows the code and opens verifyUrl in a new tab; once a workspace owner or admin approves it there, the server receives the workspace key (never shown to the browser), stores it as a registration and registers itself as an installation. One connection waits at a time. Restricted to the root user (HTTP Basic). Without Studio, from a shell or the console ('connect portal'): `curl -s -u root:PASSWORD -X POST -H 'Content-Type: application/json' -d '{"label":"prod-1"}' http://localhost:2480/api/v1/server/support/connect` answers {"userCode":"WDJB-MJHT","verifyUrl":"https://portal.arcadedb.com/#/connect?code=WDJB-MJHT","expiresIn":600}; open verifyUrl in any browser, check that the code matches and approve; then `curl -s -u root:PASSWORD http://localhost:2480/api/v1/server/support/connect` until status is no longer 'pending' (every 2 seconds is plenty); `curl -s -u root:PASSWORD -X DELETE http://localhost:2480/api/v1/server/support/connect` stops waiting (204). The optional body field 'label' (up to 60 characters) names the key in the portal. Errors carry a code in 'error' (invalid_key, client_mismatch, scope_denied, support_not_active, not_found, too_large, rate_limited, bad_request, portal_unreachable, portal_error, not_registered, preview_not_found, bundle_too_large, preview_busy, support_stopped) and a clear message in 'message'.
 //
+// Takes a body of the `application/json` content type.
+//
 // Corresponds with POST /api/v1/server/support/connect (the `StartSupportConnect` operationId).
-func (c *Client) StartSupportConnect(ctx context.Context, params *StartSupportConnectParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewStartSupportConnectRequest(c.Server, params)
+func (c *Client) StartSupportConnect(ctx context.Context, params *StartSupportConnectParams, body StartSupportConnectJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewStartSupportConnectRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -12577,8 +12777,19 @@ func NewGetSupportConnectRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
-// NewStartSupportConnectRequest constructs an http.Request for the StartSupportConnect method
-func NewStartSupportConnectRequest(server string, params *StartSupportConnectParams) (*http.Request, error) {
+// NewStartSupportConnectRequest calls the generic StartSupportConnect builder with application/json body
+func NewStartSupportConnectRequest(server string, params *StartSupportConnectParams, body StartSupportConnectJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewStartSupportConnectRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewStartSupportConnectRequestWithBody constructs an http.Request for the StartSupportConnect method, with any body, and a specified content type
+func NewStartSupportConnectRequestWithBody(server string, params *StartSupportConnectParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	serverURL, err := url.Parse(server)
@@ -12596,10 +12807,12 @@ func NewStartSupportConnectRequest(server string, params *StartSupportConnectPar
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	if params != nil {
 
@@ -15185,7 +15398,7 @@ type ClientWithResponsesInterface interface {
 
 	// TransferClusterLeadershipWithBodyWithResponse Transfer leadership
 	//
-	// Transfers Raft leadership, to the named peer when 'peerId' is given and to whichever peer Raft selects otherwise. Unknown fields in the body are rejected. Only the leader can transfer leadership: a server that is not the leader answers 409 naming the leader to reissue against, rather than routing the request there and forcing an election nobody asked for.Requires RaftHAPlugin: the route is registered on every server, but answers only where high availability is configured.
+	// Transfers Raft leadership, to the named peer when 'peerId' is given and to whichever peer Raft selects otherwise. Unknown fields in the body are rejected. Only the leader can transfer leadership: a server that is not the leader answers 409 naming the leader to reissue against, rather than routing the request there and forcing an election nobody asked for. A named peer the leader has no recent contact with is refused 503 with nothing sent: the leader is unchanged and the request can be retried.Requires RaftHAPlugin: the route is registered on every server, but answers only where high availability is configured.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -15194,7 +15407,7 @@ type ClientWithResponsesInterface interface {
 
 	// TransferClusterLeadershipWithResponse Transfer leadership
 	//
-	// Transfers Raft leadership, to the named peer when 'peerId' is given and to whichever peer Raft selects otherwise. Unknown fields in the body are rejected. Only the leader can transfer leadership: a server that is not the leader answers 409 naming the leader to reissue against, rather than routing the request there and forcing an election nobody asked for.Requires RaftHAPlugin: the route is registered on every server, but answers only where high availability is configured.
+	// Transfers Raft leadership, to the named peer when 'peerId' is given and to whichever peer Raft selects otherwise. Unknown fields in the body are rejected. Only the leader can transfer leadership: a server that is not the leader answers 409 naming the leader to reissue against, rather than routing the request there and forcing an election nobody asked for. A named peer the leader has no recent contact with is refused 503 with nothing sent: the leader is unchanged and the request can be retried.Requires RaftHAPlugin: the route is registered on every server, but answers only where high availability is configured.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -15699,14 +15912,23 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /api/v1/server/support/connect (the `GetSupportConnect` operationId).
 	GetSupportConnectWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetSupportConnectResp, error)
 
+	// StartSupportConnectWithBodyWithResponse Start connecting this server to the portal
+	//
+	// Asks the portal for a code ('device authorization'): answers {userCode, verifyUrl, expiresIn}. Studio shows the code and opens verifyUrl in a new tab; once a workspace owner or admin approves it there, the server receives the workspace key (never shown to the browser), stores it as a registration and registers itself as an installation. One connection waits at a time. Restricted to the root user (HTTP Basic). Without Studio, from a shell or the console ('connect portal'): `curl -s -u root:PASSWORD -X POST -H 'Content-Type: application/json' -d '{"label":"prod-1"}' http://localhost:2480/api/v1/server/support/connect` answers {"userCode":"WDJB-MJHT","verifyUrl":"https://portal.arcadedb.com/#/connect?code=WDJB-MJHT","expiresIn":600}; open verifyUrl in any browser, check that the code matches and approve; then `curl -s -u root:PASSWORD http://localhost:2480/api/v1/server/support/connect` until status is no longer 'pending' (every 2 seconds is plenty); `curl -s -u root:PASSWORD -X DELETE http://localhost:2480/api/v1/server/support/connect` stops waiting (204). The optional body field 'label' (up to 60 characters) names the key in the portal. Errors carry a code in 'error' (invalid_key, client_mismatch, scope_denied, support_not_active, not_found, too_large, rate_limited, bad_request, portal_unreachable, portal_error, not_registered, preview_not_found, bundle_too_large, preview_busy, support_stopped) and a clear message in 'message'.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/server/support/connect (the `StartSupportConnect` operationId).
+	StartSupportConnectWithBodyWithResponse(ctx context.Context, params *StartSupportConnectParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*StartSupportConnectResp, error)
+
 	// StartSupportConnectWithResponse Start connecting this server to the portal
 	//
 	// Asks the portal for a code ('device authorization'): answers {userCode, verifyUrl, expiresIn}. Studio shows the code and opens verifyUrl in a new tab; once a workspace owner or admin approves it there, the server receives the workspace key (never shown to the browser), stores it as a registration and registers itself as an installation. One connection waits at a time. Restricted to the root user (HTTP Basic). Without Studio, from a shell or the console ('connect portal'): `curl -s -u root:PASSWORD -X POST -H 'Content-Type: application/json' -d '{"label":"prod-1"}' http://localhost:2480/api/v1/server/support/connect` answers {"userCode":"WDJB-MJHT","verifyUrl":"https://portal.arcadedb.com/#/connect?code=WDJB-MJHT","expiresIn":600}; open verifyUrl in any browser, check that the code matches and approve; then `curl -s -u root:PASSWORD http://localhost:2480/api/v1/server/support/connect` until status is no longer 'pending' (every 2 seconds is plenty); `curl -s -u root:PASSWORD -X DELETE http://localhost:2480/api/v1/server/support/connect` stops waiting (204). The optional body field 'label' (up to 60 characters) names the key in the portal. Errors carry a code in 'error' (invalid_key, client_mismatch, scope_denied, support_not_active, not_found, too_large, rate_limited, bad_request, portal_unreachable, portal_error, not_registered, preview_not_found, bundle_too_large, preview_busy, support_stopped) and a clear message in 'message'.
 	//
-	// Returns a wrapper object for the known response body format(s).
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /api/v1/server/support/connect (the `StartSupportConnect` operationId).
-	StartSupportConnectWithResponse(ctx context.Context, params *StartSupportConnectParams, reqEditors ...RequestEditorFn) (*StartSupportConnectResp, error)
+	StartSupportConnectWithResponse(ctx context.Context, params *StartSupportConnectParams, body StartSupportConnectJSONRequestBody, reqEditors ...RequestEditorFn) (*StartSupportConnectResp, error)
 
 	// RegisterSupportInstallationWithResponse Register this server as an installation in the portal
 	//
@@ -18667,6 +18889,11 @@ type TransferClusterLeadershipResp500Headers struct {
 	XRequestId *string
 }
 
+// TransferClusterLeadershipResp503Headers the declared response headers of an HTTP 503 response for TransferClusterLeadership
+type TransferClusterLeadershipResp503Headers struct {
+	XRequestId *string
+}
+
 type TransferClusterLeadershipResp struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -18682,6 +18909,8 @@ type TransferClusterLeadershipResp struct {
 	JSON409 *ErrorResponse
 	// JSON500 the response for an HTTP 500 `application/json` response
 	JSON500 *ErrorResponse
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *ErrorResponse
 	// Headers200 the parsed response headers for an HTTP 200 response
 	Headers200 *TransferClusterLeadershipResp200Headers
 	// Headers400 the parsed response headers for an HTTP 400 response
@@ -18694,6 +18923,8 @@ type TransferClusterLeadershipResp struct {
 	Headers409 *TransferClusterLeadershipResp409Headers
 	// Headers500 the parsed response headers for an HTTP 500 response
 	Headers500 *TransferClusterLeadershipResp500Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *TransferClusterLeadershipResp503Headers
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
@@ -18724,6 +18955,11 @@ func (r TransferClusterLeadershipResp) GetJSON409() *ErrorResponse {
 // GetJSON500 returns the response for an HTTP 500 `application/json` response
 func (r TransferClusterLeadershipResp) GetJSON500() *ErrorResponse {
 	return r.JSON500
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r TransferClusterLeadershipResp) GetJSON503() *ErrorResponse {
+	return r.JSON503
 }
 
 // GetBody returns the raw response body bytes
@@ -23136,6 +23372,8 @@ type GetSupportConnectResp403Headers struct {
 type GetSupportConnectResp struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SupportConnectStatus
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *ErrorResponse
 	// JSON403 the response for an HTTP 403 `application/json` response
@@ -23146,6 +23384,11 @@ type GetSupportConnectResp struct {
 	Headers401 *GetSupportConnectResp401Headers
 	// Headers403 the parsed response headers for an HTTP 403 response
 	Headers403 *GetSupportConnectResp403Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetSupportConnectResp) GetJSON200() *SupportConnectStatus {
+	return r.JSON200
 }
 
 // GetJSON401 returns the response for an HTTP 401 `application/json` response
@@ -23226,6 +23469,8 @@ type StartSupportConnectResp503Headers struct {
 type StartSupportConnectResp struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SupportConnectCode
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *ErrorResponse
 	// JSON403 the response for an HTTP 403 `application/json` response
@@ -23252,6 +23497,11 @@ type StartSupportConnectResp struct {
 	Headers429 *StartSupportConnectResp429Headers
 	// Headers503 the parsed response headers for an HTTP 503 response
 	Headers503 *StartSupportConnectResp503Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r StartSupportConnectResp) GetJSON200() *SupportConnectCode {
+	return r.JSON200
 }
 
 // GetJSON401 returns the response for an HTTP 401 `application/json` response
@@ -23342,6 +23592,8 @@ type RegisterSupportInstallationResp503Headers struct {
 type RegisterSupportInstallationResp struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *map[string]any
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *ErrorResponse
 	// JSON403 the response for an HTTP 403 `application/json` response
@@ -23360,6 +23612,11 @@ type RegisterSupportInstallationResp struct {
 	Headers409 *RegisterSupportInstallationResp409Headers
 	// Headers503 the parsed response headers for an HTTP 503 response
 	Headers503 *RegisterSupportInstallationResp503Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r RegisterSupportInstallationResp) GetJSON200() *map[string]any {
+	return r.JSON200
 }
 
 // GetJSON401 returns the response for an HTTP 401 `application/json` response
@@ -24942,6 +25199,8 @@ type RunSupportPeerQueryResp409Headers struct {
 type RunSupportPeerQueryResp struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SupportPeerQueryResult
 	// JSON400 the response for an HTTP 400 `application/json` response
 	JSON400 *ErrorResponse
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -24960,6 +25219,11 @@ type RunSupportPeerQueryResp struct {
 	Headers403 *RunSupportPeerQueryResp403Headers
 	// Headers409 the parsed response headers for an HTTP 409 response
 	Headers409 *RunSupportPeerQueryResp409Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r RunSupportPeerQueryResp) GetJSON200() *SupportPeerQueryResult {
+	return r.JSON200
 }
 
 // GetJSON400 returns the response for an HTTP 400 `application/json` response
@@ -25029,6 +25293,8 @@ type GetSupportPeersResp403Headers struct {
 type GetSupportPeersResp struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SupportPeers
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *ErrorResponse
 	// JSON403 the response for an HTTP 403 `application/json` response
@@ -25039,6 +25305,11 @@ type GetSupportPeersResp struct {
 	Headers401 *GetSupportPeersResp401Headers
 	// Headers403 the parsed response headers for an HTTP 403 response
 	Headers403 *GetSupportPeersResp403Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetSupportPeersResp) GetJSON200() *SupportPeers {
+	return r.JSON200
 }
 
 // GetJSON401 returns the response for an HTTP 401 `application/json` response
@@ -28773,7 +29044,7 @@ func (c *ClientWithResponses) GetClusterPeerCapabilitiesWithResponse(ctx context
 
 // TransferClusterLeadershipWithBodyWithResponse Transfer leadership
 //
-// Transfers Raft leadership, to the named peer when 'peerId' is given and to whichever peer Raft selects otherwise. Unknown fields in the body are rejected. Only the leader can transfer leadership: a server that is not the leader answers 409 naming the leader to reissue against, rather than routing the request there and forcing an election nobody asked for.Requires RaftHAPlugin: the route is registered on every server, but answers only where high availability is configured.
+// Transfers Raft leadership, to the named peer when 'peerId' is given and to whichever peer Raft selects otherwise. Unknown fields in the body are rejected. Only the leader can transfer leadership: a server that is not the leader answers 409 naming the leader to reissue against, rather than routing the request there and forcing an election nobody asked for. A named peer the leader has no recent contact with is refused 503 with nothing sent: the leader is unchanged and the request can be retried.Requires RaftHAPlugin: the route is registered on every server, but answers only where high availability is configured.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -28788,7 +29059,7 @@ func (c *ClientWithResponses) TransferClusterLeadershipWithBodyWithResponse(ctx 
 
 // TransferClusterLeadershipWithResponse Transfer leadership
 //
-// Transfers Raft leadership, to the named peer when 'peerId' is given and to whichever peer Raft selects otherwise. Unknown fields in the body are rejected. Only the leader can transfer leadership: a server that is not the leader answers 409 naming the leader to reissue against, rather than routing the request there and forcing an election nobody asked for.Requires RaftHAPlugin: the route is registered on every server, but answers only where high availability is configured.
+// Transfers Raft leadership, to the named peer when 'peerId' is given and to whichever peer Raft selects otherwise. Unknown fields in the body are rejected. Only the leader can transfer leadership: a server that is not the leader answers 409 naming the leader to reissue against, rather than routing the request there and forcing an election nobody asked for. A named peer the leader has no recent contact with is refused 503 with nothing sent: the leader is unchanged and the request can be retried.Requires RaftHAPlugin: the route is registered on every server, but answers only where high availability is configured.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -29599,15 +29870,30 @@ func (c *ClientWithResponses) GetSupportConnectWithResponse(ctx context.Context,
 	return ParseGetSupportConnectResp(rsp)
 }
 
+// StartSupportConnectWithBodyWithResponse Start connecting this server to the portal
+//
+// Asks the portal for a code ('device authorization'): answers {userCode, verifyUrl, expiresIn}. Studio shows the code and opens verifyUrl in a new tab; once a workspace owner or admin approves it there, the server receives the workspace key (never shown to the browser), stores it as a registration and registers itself as an installation. One connection waits at a time. Restricted to the root user (HTTP Basic). Without Studio, from a shell or the console ('connect portal'): `curl -s -u root:PASSWORD -X POST -H 'Content-Type: application/json' -d '{"label":"prod-1"}' http://localhost:2480/api/v1/server/support/connect` answers {"userCode":"WDJB-MJHT","verifyUrl":"https://portal.arcadedb.com/#/connect?code=WDJB-MJHT","expiresIn":600}; open verifyUrl in any browser, check that the code matches and approve; then `curl -s -u root:PASSWORD http://localhost:2480/api/v1/server/support/connect` until status is no longer 'pending' (every 2 seconds is plenty); `curl -s -u root:PASSWORD -X DELETE http://localhost:2480/api/v1/server/support/connect` stops waiting (204). The optional body field 'label' (up to 60 characters) names the key in the portal. Errors carry a code in 'error' (invalid_key, client_mismatch, scope_denied, support_not_active, not_found, too_large, rate_limited, bad_request, portal_unreachable, portal_error, not_registered, preview_not_found, bundle_too_large, preview_busy, support_stopped) and a clear message in 'message'.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/server/support/connect (the `StartSupportConnect` operationId).
+func (c *ClientWithResponses) StartSupportConnectWithBodyWithResponse(ctx context.Context, params *StartSupportConnectParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*StartSupportConnectResp, error) {
+	rsp, err := c.StartSupportConnectWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseStartSupportConnectResp(rsp)
+}
+
 // StartSupportConnectWithResponse Start connecting this server to the portal
 //
 // Asks the portal for a code ('device authorization'): answers {userCode, verifyUrl, expiresIn}. Studio shows the code and opens verifyUrl in a new tab; once a workspace owner or admin approves it there, the server receives the workspace key (never shown to the browser), stores it as a registration and registers itself as an installation. One connection waits at a time. Restricted to the root user (HTTP Basic). Without Studio, from a shell or the console ('connect portal'): `curl -s -u root:PASSWORD -X POST -H 'Content-Type: application/json' -d '{"label":"prod-1"}' http://localhost:2480/api/v1/server/support/connect` answers {"userCode":"WDJB-MJHT","verifyUrl":"https://portal.arcadedb.com/#/connect?code=WDJB-MJHT","expiresIn":600}; open verifyUrl in any browser, check that the code matches and approve; then `curl -s -u root:PASSWORD http://localhost:2480/api/v1/server/support/connect` until status is no longer 'pending' (every 2 seconds is plenty); `curl -s -u root:PASSWORD -X DELETE http://localhost:2480/api/v1/server/support/connect` stops waiting (204). The optional body field 'label' (up to 60 characters) names the key in the portal. Errors carry a code in 'error' (invalid_key, client_mismatch, scope_denied, support_not_active, not_found, too_large, rate_limited, bad_request, portal_unreachable, portal_error, not_registered, preview_not_found, bundle_too_large, preview_busy, support_stopped) and a clear message in 'message'.
 //
-// Returns a wrapper object for the known response body format(s).
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
 // Corresponds with POST /api/v1/server/support/connect (the `StartSupportConnect` operationId).
-func (c *ClientWithResponses) StartSupportConnectWithResponse(ctx context.Context, params *StartSupportConnectParams, reqEditors ...RequestEditorFn) (*StartSupportConnectResp, error) {
-	rsp, err := c.StartSupportConnect(ctx, params, reqEditors...)
+func (c *ClientWithResponses) StartSupportConnectWithResponse(ctx context.Context, params *StartSupportConnectParams, body StartSupportConnectJSONRequestBody, reqEditors ...RequestEditorFn) (*StartSupportConnectResp, error) {
+	rsp, err := c.StartSupportConnect(ctx, params, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -33194,6 +33480,13 @@ func ParseTransferClusterLeadershipResp(rsp *http.Response) (*TransferClusterLea
 		}
 		response.JSON500 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest ErrorResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
 	}
 
 	switch {
@@ -33264,6 +33557,16 @@ func ParseTransferClusterLeadershipResp(rsp *http.Response) (*TransferClusterLea
 			headers.XRequestId = &value
 		}
 		response.Headers500 = &headers
+	case rsp.StatusCode == 503:
+		var headers TransferClusterLeadershipResp503Headers
+		if values := rsp.Header.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestId = &value
+		}
+		response.Headers503 = &headers
 	}
 
 	return response, nil
@@ -38225,8 +38528,12 @@ func ParseGetSupportConnectResp(rsp *http.Response) (*GetSupportConnectResp, err
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
-		break // No content-type
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SupportConnectStatus
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
 		var dest ErrorResponse
@@ -38294,8 +38601,12 @@ func ParseStartSupportConnectResp(rsp *http.Response) (*StartSupportConnectResp,
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
-		break // No content-type
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SupportConnectCode
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
 		var dest ErrorResponse
@@ -38438,8 +38749,12 @@ func ParseRegisterSupportInstallationResp(rsp *http.Response) (*RegisterSupportI
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
-		break // No content-type
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest map[string]any
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
 		var dest ErrorResponse
@@ -40251,8 +40566,12 @@ func ParseRunSupportPeerQueryResp(rsp *http.Response) (*RunSupportPeerQueryResp,
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
-		break // No content-type
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SupportPeerQueryResult
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
 		var dest ErrorResponse
@@ -40361,8 +40680,12 @@ func ParseGetSupportPeersResp(rsp *http.Response) (*GetSupportPeersResp, error) 
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
-		break // No content-type
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SupportPeers
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
 		var dest ErrorResponse

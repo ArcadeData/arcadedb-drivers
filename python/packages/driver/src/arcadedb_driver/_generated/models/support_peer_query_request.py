@@ -16,16 +16,16 @@ class SupportPeerQueryRequest:
     """A read-only query to run on other cluster nodes
 
     Attributes:
-        database (str | Unset): The database name
-        language (str | Unset): sql or opencypher
+        database (str): The database name
+        language (str): sql or opencypher
+        statement (str): The statement (1 to 2000 characters)
         nodes (str | Unset): 'all' or the name of one cluster node (default all)
-        statement (str | Unset): The statement (1 to 2000 characters)
     """
 
-    database: str | Unset = UNSET
-    language: str | Unset = UNSET
+    database: str
+    language: str
+    statement: str
     nodes: str | Unset = UNSET
-    statement: str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -33,40 +33,40 @@ class SupportPeerQueryRequest:
 
         language = self.language
 
-        nodes = self.nodes
-
         statement = self.statement
+
+        nodes = self.nodes
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
-        field_dict.update({})
-        if database is not UNSET:
-            field_dict["database"] = database
-        if language is not UNSET:
-            field_dict["language"] = language
+        field_dict.update(
+            {
+                "database": database,
+                "language": language,
+                "statement": statement,
+            }
+        )
         if nodes is not UNSET:
             field_dict["nodes"] = nodes
-        if statement is not UNSET:
-            field_dict["statement"] = statement
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
-        database = d.pop("database", UNSET)
+        database = d.pop("database")
 
-        language = d.pop("language", UNSET)
+        language = d.pop("language")
+
+        statement = d.pop("statement")
 
         nodes = d.pop("nodes", UNSET)
-
-        statement = d.pop("statement", UNSET)
 
         support_peer_query_request = cls(
             database=database,
             language=language,
-            nodes=nodes,
             statement=statement,
+            nodes=nodes,
         )
 
         support_peer_query_request.additional_properties = d

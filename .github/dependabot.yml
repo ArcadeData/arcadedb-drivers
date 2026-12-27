@@ -9,6 +9,12 @@ updates:
         update-types:
           - "minor"
           - "patch"
+    ignore:
+      # openapi-typescript (peer ^5.x) and typescript-eslint (peer <6.1.0) use the compiler
+      # API that TypeScript 7 removed, so a major bump fails at `npm ci` and, if forced, in
+      # lint and generate:http. Drop this once both support a newer major (#250).
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "uv"
     directory: "/python"

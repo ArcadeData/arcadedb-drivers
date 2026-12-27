@@ -3,7 +3,7 @@ module github.com/ArcadeData/arcadedb-drivers/go/arcadedb
 go 1.26.0
 
 require (
-	github.com/coder/websocket v1.8.16
+	github.com/coder/websocket v1.8.17
 	github.com/oapi-codegen/runtime v1.10.0
 )
 

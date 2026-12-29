@@ -66,7 +66,13 @@ def base_url() -> Iterator[str]:
     """
     container = (
         DockerContainer(ARCADEDB_IMAGE)
-        .with_env("JAVA_OPTS", f"-Darcadedb.server.rootPassword={ROOT_PASSWORD}")
+        # apiTokenRequireSecureTransport is off because the suite reaches the container over plain HTTP and
+        # the server sees Docker's gateway, not loopback, as the peer. Since 27.1.1 a server refuses to mint
+        # an API token over such a connection by default (412).
+        .with_env(
+            "JAVA_OPTS",
+            f"-Darcadedb.server.rootPassword={ROOT_PASSWORD} -Darcadedb.server.apiTokenRequireSecureTransport=false",
+        )
         .with_exposed_ports(2480)
     )
     with container:

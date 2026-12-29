@@ -31,7 +31,11 @@ async function rejected(p: Promise<unknown>): Promise<ArcadeDBError> {
 
 beforeAll(async () => {
   container = await new GenericContainer(ARCADEDB_IMAGE)
-    .withEnvironment({ JAVA_OPTS: `-Darcadedb.server.rootPassword=${ROOT_PASSWORD}` })
+    .withEnvironment({
+      // The suite reaches the container over plain HTTP and the server sees Docker's gateway, not loopback, as the
+      // peer. Since 27.1.1 a server refuses to mint an API token over such a connection by default (412).
+      JAVA_OPTS: `-Darcadedb.server.rootPassword=${ROOT_PASSWORD} -Darcadedb.server.apiTokenRequireSecureTransport=false`,
+    })
     // Exposed-but-not-bound, same reason as data-plane.test.ts: avoid clashing with a local
     // ArcadeDB already bound to host port 2480.
     .withExposedPorts(2480)

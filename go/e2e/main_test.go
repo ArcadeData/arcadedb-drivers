@@ -52,7 +52,12 @@ func run(m *testing.M) int {
 			Env: map[string]string{
 				// wsMaxInsertChunkRows is set low so TestInsertSessionRefusedChunk can
 				// reach the row cap without sending 100,000 rows. It only bounds /ws chunks.
+				//
+				// apiTokenRequireSecureTransport is off because the suite reaches the container over
+				// plain HTTP and the server sees Docker's gateway, not loopback, as the peer. Since
+				// 27.1.1 a server refuses to mint an API token over such a connection by default (412).
 				"JAVA_OPTS": "-Darcadedb.server.rootPassword=" + rootPassword +
+					" -Darcadedb.server.apiTokenRequireSecureTransport=false" +
 					" -Darcadedb.server.wsMaxInsertChunkRows=" + fmt.Sprint(wsMaxChunkRows),
 			},
 			WaitingFor: wait.ForHTTP("/api/v1/ready").WithPort("2480/tcp").

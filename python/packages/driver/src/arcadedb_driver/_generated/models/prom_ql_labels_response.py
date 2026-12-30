@@ -7,6 +7,7 @@ from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
 from ..models.prom_ql_labels_response_status import PromQLLabelsResponseStatus
+from ..types import UNSET, Unset
 
 T = TypeVar("T", bound="PromQLLabelsResponse")
 
@@ -18,16 +19,26 @@ class PromQLLabelsResponse:
     Attributes:
         data (list[str]): Sorted names or values. Empty when nothing matched
         status (PromQLLabelsResponseStatus): Always 'success' on a 200. The error envelope carries 'error' here instead
+        truncated (bool | Unset): Present, and true, when the 'resultSetLimit' of the user's groups cut the answer
+        warnings (list[str] | Unset): Present when the answer was cut, and says why
     """
 
     data: list[str]
     status: PromQLLabelsResponseStatus
+    truncated: bool | Unset = UNSET
+    warnings: list[str] | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         data = self.data
 
         status = self.status.value
+
+        truncated = self.truncated
+
+        warnings: list[str] | Unset = UNSET
+        if not isinstance(self.warnings, Unset):
+            warnings = self.warnings
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
@@ -37,6 +48,10 @@ class PromQLLabelsResponse:
                 "status": status,
             }
         )
+        if truncated is not UNSET:
+            field_dict["truncated"] = truncated
+        if warnings is not UNSET:
+            field_dict["warnings"] = warnings
 
         return field_dict
 
@@ -47,9 +62,15 @@ class PromQLLabelsResponse:
 
         status = PromQLLabelsResponseStatus(d.pop("status"))
 
+        truncated = d.pop("truncated", UNSET)
+
+        warnings = cast(list[str], d.pop("warnings", UNSET))
+
         prom_ql_labels_response = cls(
             data=data,
             status=status,
+            truncated=truncated,
+            warnings=warnings,
         )
 
         prom_ql_labels_response.additional_properties = d

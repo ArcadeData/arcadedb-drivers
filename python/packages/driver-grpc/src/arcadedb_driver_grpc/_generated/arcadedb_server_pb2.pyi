@@ -4929,7 +4929,7 @@ Global___CreateApiTokenRequest: _TypeAlias = CreateApiTokenRequest  # noqa: Y015
 
 @_typing.final
 class CreateApiTokenResponse(_message.Message):
-    """THE ONLY MESSAGE IN THIS FILE THAT CARRIES SECRET MATERIAL.
+    """CARRIES SECRET MATERIAL, as ExportSecurityResponse and ImportSecurityRequest do.
 
     'token' is the plaintext token, returned exactly once - the server keeps only its SHA-256 and can
     never produce it again. Two consequences the rest of the control plane does not have:
@@ -4966,6 +4966,115 @@ class CreateApiTokenResponse(_message.Message):
     def WhichOneof(self, oneof_group: _Never) -> None: ...
 
 Global___CreateApiTokenResponse: _TypeAlias = CreateApiTokenResponse  # noqa: Y015
+
+@_typing.final
+class ExportSecurityRequest(_message.Message):
+    DESCRIPTOR: _descriptor.Descriptor
+
+    CREDENTIALS_FIELD_NUMBER: _builtins.int
+    @_builtins.property
+    def credentials(self) -> Global___DatabaseCredentials: ...
+    def __init__(
+        self,
+        *,
+        credentials: Global___DatabaseCredentials | None = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _typing.Literal["credentials", b"credentials"]  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["credentials", b"credentials"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    def WhichOneof(self, oneof_group: _Never) -> None: ...
+
+Global___ExportSecurityRequest: _TypeAlias = ExportSecurityRequest  # noqa: Y015
+
+@_typing.final
+class ExportSecurityResponse(_message.Message):
+    """The answer of GET /server/security/export. The document carries password and token hashes: it is a secret."""
+
+    DESCRIPTOR: _descriptor.Descriptor
+
+    DOCUMENT_JSON_FIELD_NUMBER: _builtins.int
+    document_json: _builtins.str
+    def __init__(
+        self,
+        *,
+        document_json: _builtins.str = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["document_json", b"document_json"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    def WhichOneof(self, oneof_group: _Never) -> None: ...
+
+Global___ExportSecurityResponse: _TypeAlias = ExportSecurityResponse  # noqa: Y015
+
+@_typing.final
+class ImportSecurityRequest(_message.Message):
+    """A request of the admin service is limited to 1 MiB decoded: a larger one is refused with RESOURCE_EXHAUSTED, and such
+    a document is imported through POST /server/security/import, which is bound by arcadedb.server.httpBodyContentMaxSize.
+    """
+
+    DESCRIPTOR: _descriptor.Descriptor
+
+    CREDENTIALS_FIELD_NUMBER: _builtins.int
+    DOCUMENT_JSON_FIELD_NUMBER: _builtins.int
+    MODE_FIELD_NUMBER: _builtins.int
+    INCLUDE_ROOT_FIELD_NUMBER: _builtins.int
+    document_json: _builtins.str
+    """What ExportSecurity returned."""
+    mode: _builtins.str
+    """"merge": an imported entry wins over the one with the same name, the others stay. "replace": only the imported
+    entries stay, plus root. Required.
+    """
+    include_root: _builtins.bool
+    """Whether root is imported too, instead of being left as it is."""
+    @_builtins.property
+    def credentials(self) -> Global___DatabaseCredentials: ...
+    def __init__(
+        self,
+        *,
+        credentials: Global___DatabaseCredentials | None = ...,
+        document_json: _builtins.str = ...,
+        mode: _builtins.str = ...,
+        include_root: _builtins.bool = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _typing.Literal["credentials", b"credentials"]  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["credentials", b"credentials", "document_json", b"document_json", "include_root", b"include_root", "mode", b"mode"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    def WhichOneof(self, oneof_group: _Never) -> None: ...
+
+Global___ImportSecurityRequest: _TypeAlias = ImportSecurityRequest  # noqa: Y015
+
+@_typing.final
+class ImportSecurityResponse(_message.Message):
+    """How many of each were imported. An import that did not reach its end is UNAVAILABLE, naming what was applied: the same
+    request completes it. When a node of the cluster has not proved it can read the first change, it is FAILED_PRECONDITION, as for
+    SaveGroup, and nothing was changed.
+    """
+
+    DESCRIPTOR: _descriptor.Descriptor
+
+    USERS_FIELD_NUMBER: _builtins.int
+    GROUPS_FIELD_NUMBER: _builtins.int
+    API_TOKENS_FIELD_NUMBER: _builtins.int
+    users: _builtins.int
+    groups: _builtins.int
+    api_tokens: _builtins.int
+    def __init__(
+        self,
+        *,
+        users: _builtins.int = ...,
+        groups: _builtins.int = ...,
+        api_tokens: _builtins.int = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["api_tokens", b"api_tokens", "groups", b"groups", "users", b"users"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    def WhichOneof(self, oneof_group: _Never) -> None: ...
+
+Global___ImportSecurityResponse: _TypeAlias = ImportSecurityResponse  # noqa: Y015
 
 @_typing.final
 class DeleteApiTokenRequest(_message.Message):

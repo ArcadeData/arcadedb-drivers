@@ -972,6 +972,8 @@ const (
 	ArcadeDbAdminService_ListApiTokens_FullMethodName          = "/com.arcadedb.grpc.ArcadeDbAdminService/ListApiTokens"
 	ArcadeDbAdminService_CreateApiToken_FullMethodName         = "/com.arcadedb.grpc.ArcadeDbAdminService/CreateApiToken"
 	ArcadeDbAdminService_DeleteApiToken_FullMethodName         = "/com.arcadedb.grpc.ArcadeDbAdminService/DeleteApiToken"
+	ArcadeDbAdminService_ExportSecurity_FullMethodName         = "/com.arcadedb.grpc.ArcadeDbAdminService/ExportSecurity"
+	ArcadeDbAdminService_ImportSecurity_FullMethodName         = "/com.arcadedb.grpc.ArcadeDbAdminService/ImportSecurity"
 	ArcadeDbAdminService_SetServerSetting_FullMethodName       = "/com.arcadedb.grpc.ArcadeDbAdminService/SetServerSetting"
 	ArcadeDbAdminService_SetDatabaseSetting_FullMethodName     = "/com.arcadedb.grpc.ArcadeDbAdminService/SetDatabaseSetting"
 	ArcadeDbAdminService_GetBackupConfig_FullMethodName        = "/com.arcadedb.grpc.ArcadeDbAdminService/GetBackupConfig"
@@ -1051,6 +1053,10 @@ type ArcadeDbAdminServiceClient interface {
 	ListApiTokens(ctx context.Context, in *ListApiTokensRequest, opts ...grpc.CallOption) (*ListApiTokensResponse, error)
 	CreateApiToken(ctx context.Context, in *CreateApiTokenRequest, opts ...grpc.CallOption) (*CreateApiTokenResponse, error)
 	DeleteApiToken(ctx context.Context, in *DeleteApiTokenRequest, opts ...grpc.CallOption) (*DeleteApiTokenResponse, error)
+	// Users, groups and API tokens as one document, password hashes included (issue #15716). A database backup does not
+	// contain them. Root only, leader only, and refused like CreateApiToken on a transport that does not protect it.
+	ExportSecurity(ctx context.Context, in *ExportSecurityRequest, opts ...grpc.CallOption) (*ExportSecurityResponse, error)
+	ImportSecurity(ctx context.Context, in *ImportSecurityRequest, opts ...grpc.CallOption) (*ImportSecurityResponse, error)
 	// settings
 	SetServerSetting(ctx context.Context, in *SetServerSettingRequest, opts ...grpc.CallOption) (*SetServerSettingResponse, error)
 	SetDatabaseSetting(ctx context.Context, in *SetDatabaseSettingRequest, opts ...grpc.CallOption) (*SetDatabaseSettingResponse, error)
@@ -1314,6 +1320,26 @@ func (c *arcadeDbAdminServiceClient) DeleteApiToken(ctx context.Context, in *Del
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(DeleteApiTokenResponse)
 	err := c.cc.Invoke(ctx, ArcadeDbAdminService_DeleteApiToken_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *arcadeDbAdminServiceClient) ExportSecurity(ctx context.Context, in *ExportSecurityRequest, opts ...grpc.CallOption) (*ExportSecurityResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ExportSecurityResponse)
+	err := c.cc.Invoke(ctx, ArcadeDbAdminService_ExportSecurity_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *arcadeDbAdminServiceClient) ImportSecurity(ctx context.Context, in *ImportSecurityRequest, opts ...grpc.CallOption) (*ImportSecurityResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ImportSecurityResponse)
+	err := c.cc.Invoke(ctx, ArcadeDbAdminService_ImportSecurity_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -1649,6 +1675,10 @@ type ArcadeDbAdminServiceServer interface {
 	ListApiTokens(context.Context, *ListApiTokensRequest) (*ListApiTokensResponse, error)
 	CreateApiToken(context.Context, *CreateApiTokenRequest) (*CreateApiTokenResponse, error)
 	DeleteApiToken(context.Context, *DeleteApiTokenRequest) (*DeleteApiTokenResponse, error)
+	// Users, groups and API tokens as one document, password hashes included (issue #15716). A database backup does not
+	// contain them. Root only, leader only, and refused like CreateApiToken on a transport that does not protect it.
+	ExportSecurity(context.Context, *ExportSecurityRequest) (*ExportSecurityResponse, error)
+	ImportSecurity(context.Context, *ImportSecurityRequest) (*ImportSecurityResponse, error)
 	// settings
 	SetServerSetting(context.Context, *SetServerSettingRequest) (*SetServerSettingResponse, error)
 	SetDatabaseSetting(context.Context, *SetDatabaseSettingRequest) (*SetDatabaseSettingResponse, error)
@@ -1770,6 +1800,12 @@ func (UnimplementedArcadeDbAdminServiceServer) CreateApiToken(context.Context, *
 }
 func (UnimplementedArcadeDbAdminServiceServer) DeleteApiToken(context.Context, *DeleteApiTokenRequest) (*DeleteApiTokenResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteApiToken not implemented")
+}
+func (UnimplementedArcadeDbAdminServiceServer) ExportSecurity(context.Context, *ExportSecurityRequest) (*ExportSecurityResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ExportSecurity not implemented")
+}
+func (UnimplementedArcadeDbAdminServiceServer) ImportSecurity(context.Context, *ImportSecurityRequest) (*ImportSecurityResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ImportSecurity not implemented")
 }
 func (UnimplementedArcadeDbAdminServiceServer) SetServerSetting(context.Context, *SetServerSettingRequest) (*SetServerSettingResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SetServerSetting not implemented")
@@ -2241,6 +2277,42 @@ func _ArcadeDbAdminService_DeleteApiToken_Handler(srv interface{}, ctx context.C
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(ArcadeDbAdminServiceServer).DeleteApiToken(ctx, req.(*DeleteApiTokenRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ArcadeDbAdminService_ExportSecurity_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ExportSecurityRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ArcadeDbAdminServiceServer).ExportSecurity(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ArcadeDbAdminService_ExportSecurity_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ArcadeDbAdminServiceServer).ExportSecurity(ctx, req.(*ExportSecurityRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ArcadeDbAdminService_ImportSecurity_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ImportSecurityRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ArcadeDbAdminServiceServer).ImportSecurity(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ArcadeDbAdminService_ImportSecurity_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ArcadeDbAdminServiceServer).ImportSecurity(ctx, req.(*ImportSecurityRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -2764,6 +2836,14 @@ var ArcadeDbAdminService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeleteApiToken",
 			Handler:    _ArcadeDbAdminService_DeleteApiToken_Handler,
+		},
+		{
+			MethodName: "ExportSecurity",
+			Handler:    _ArcadeDbAdminService_ExportSecurity_Handler,
+		},
+		{
+			MethodName: "ImportSecurity",
+			Handler:    _ArcadeDbAdminService_ImportSecurity_Handler,
 		},
 		{
 			MethodName: "SetServerSetting",

@@ -46,6 +46,11 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
 
         return response_500
 
+    if response.status_code == 503:
+        response_503 = ErrorResponse.from_dict(response.json())
+
+        return response_503
+
     if client.raise_on_unexpected_status:
         raise errors.UnexpectedStatus(response.status_code, response.content)
     else:
@@ -70,7 +75,9 @@ def sync_detailed(
 ) -> Response[Any | ErrorResponse]:
     """Invalidate the current authentication session
 
-     Invalidates the session token presented on the Authorization header. Answers 204 with no body.
+     Invalidates the session token presented on the Authorization header. Answers 204 with no body. In a
+    cluster, answers 503 with Retry-After when the server that issued the session did not confirm: the
+    logout is not complete and is to be repeated with the same token.
 
     Args:
         x_request_id (str | Unset):
@@ -101,7 +108,9 @@ def sync(
 ) -> Any | ErrorResponse | None:
     """Invalidate the current authentication session
 
-     Invalidates the session token presented on the Authorization header. Answers 204 with no body.
+     Invalidates the session token presented on the Authorization header. Answers 204 with no body. In a
+    cluster, answers 503 with Retry-After when the server that issued the session did not confirm: the
+    logout is not complete and is to be repeated with the same token.
 
     Args:
         x_request_id (str | Unset):
@@ -127,7 +136,9 @@ async def asyncio_detailed(
 ) -> Response[Any | ErrorResponse]:
     """Invalidate the current authentication session
 
-     Invalidates the session token presented on the Authorization header. Answers 204 with no body.
+     Invalidates the session token presented on the Authorization header. Answers 204 with no body. In a
+    cluster, answers 503 with Retry-After when the server that issued the session did not confirm: the
+    logout is not complete and is to be repeated with the same token.
 
     Args:
         x_request_id (str | Unset):
@@ -156,7 +167,9 @@ async def asyncio(
 ) -> Any | ErrorResponse | None:
     """Invalidate the current authentication session
 
-     Invalidates the session token presented on the Authorization header. Answers 204 with no body.
+     Invalidates the session token presented on the Authorization header. Answers 204 with no body. In a
+    cluster, answers 503 with Retry-After when the server that issued the session did not confirm: the
+    logout is not complete and is to be repeated with the same token.
 
     Args:
         x_request_id (str | Unset):

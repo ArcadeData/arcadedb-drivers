@@ -67,7 +67,11 @@ def sync_detailed(
 
     Authentication can be turned off for this route with
     arcadedb.serverMetrics.prometheus.requireAuthentication=false, which is how most scrape setups run
-    it.Requires PrometheusMetricsPlugin: absent unless the metrics plugin is enabled.
+    it.
+
+    With authentication on, a caller other than the server administrator gets the series of the
+    databases and types it may access, and the series that name no database.Requires
+    PrometheusMetricsPlugin: absent unless the metrics plugin is enabled.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -97,7 +101,11 @@ def sync(
 
     Authentication can be turned off for this route with
     arcadedb.serverMetrics.prometheus.requireAuthentication=false, which is how most scrape setups run
-    it.Requires PrometheusMetricsPlugin: absent unless the metrics plugin is enabled.
+    it.
+
+    With authentication on, a caller other than the server administrator gets the series of the
+    databases and types it may access, and the series that name no database.Requires
+    PrometheusMetricsPlugin: absent unless the metrics plugin is enabled.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -123,7 +131,11 @@ async def asyncio_detailed(
 
     Authentication can be turned off for this route with
     arcadedb.serverMetrics.prometheus.requireAuthentication=false, which is how most scrape setups run
-    it.Requires PrometheusMetricsPlugin: absent unless the metrics plugin is enabled.
+    it.
+
+    With authentication on, a caller other than the server administrator gets the series of the
+    databases and types it may access, and the series that name no database.Requires
+    PrometheusMetricsPlugin: absent unless the metrics plugin is enabled.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -151,7 +163,11 @@ async def asyncio(
 
     Authentication can be turned off for this route with
     arcadedb.serverMetrics.prometheus.requireAuthentication=false, which is how most scrape setups run
-    it.Requires PrometheusMetricsPlugin: absent unless the metrics plugin is enabled.
+    it.
+
+    With authentication on, a caller other than the server administrator gets the series of the
+    databases and types it may access, and the series that name no database.Requires
+    PrometheusMetricsPlugin: absent unless the metrics plugin is enabled.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

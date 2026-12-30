@@ -28,7 +28,7 @@ class TimeSeriesQueryRequest:
             refused with 400 rather than ignored.
         from_ (int | Unset): Inclusive lower bound of the timestamp range. Unbounded when omitted.
         limit (int | Unset): Maximum rows to return for a raw (non-aggregated) query. Defaults to 20000. Ignored when
-            'aggregation' is present.
+            'aggregation' is present. The 'resultSetLimit' of the user's groups applies when it is lower.
         tags (TimeSeriesQueryRequestTags | Unset): Tag filter as name to value pairs. All pairs must match. A name that
             is no TAG column of the type is refused with 400 rather than ignored.
         to (int | Unset): Inclusive upper bound of the timestamp range. Unbounded when omitted.

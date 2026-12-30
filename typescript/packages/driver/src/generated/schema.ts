@@ -713,7 +713,7 @@ export interface paths {
         put?: never;
         /**
          * Invalidate the current authentication session
-         * @description Invalidates the session token presented on the Authorization header. Answers 204 with no body.
+         * @description Invalidates the session token presented on the Authorization header. Answers 204 with no body. In a cluster, answers 503 with Retry-After when the server that issued the session did not confirm: the logout is not complete and is to be repeated with the same token.
          */
         post: operations["logout"];
         delete?: never;
@@ -779,7 +779,7 @@ export interface paths {
         };
         /**
          * List in-progress maintenance operations
-         * @description Returns the long-running maintenance operations currently running on this server for one database, with their step-by-step progress. Reads a lock-free snapshot: no database access and no transaction, so polling at any frequency is safe and cannot interfere with the operation being watched.
+         * @description Returns the long-running maintenance operations currently running on this server for one database, with their step-by-step progress. Reads a lock-free snapshot: no database is opened and no transaction is started, so polling at any frequency is safe and cannot interfere with the operation being watched. A caller who may not read every type of the database gets an empty stepName, done=0 and total=-1.
          */
         get: operations["getOperationProgress"];
         put?: never;
@@ -977,6 +977,46 @@ export interface paths {
          * @description Deletes a security group (root only). On an HA cluster a follower forwards the request to the leader.
          */
         delete: operations["deleteGroup"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/server/security/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export users, groups and API tokens
+         * @description Returns the users, groups and API tokens as one document for the import (root only). A database backup does not contain them. The document carries the password hashes, so it is a secret. On an HA cluster a follower checks the transport of the client connection, then forwards the request to the leader.
+         */
+        get: operations["exportSecurity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/server/security/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import users, groups and API tokens
+         * @description Installs a document the export returned (root only). The document is checked first: when it cannot be imported, the answer is a 400 that names every problem and nothing changes. root is never removed. The sessions of removed users, and of users whose password changed, are closed. On an HA cluster a follower checks the transport of the client connection, then forwards the request to the leader.
+         */
+        post: operations["importSecurity"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1717,7 +1757,9 @@ export interface paths {
          * Scrape server metrics
          * @description Exposes the server's metrics in the Prometheus text exposition format, for a Prometheus scrape_config to poll.
          *
-         *     Authentication can be turned off for this route with arcadedb.serverMetrics.prometheus.requireAuthentication=false, which is how most scrape setups run it.Requires PrometheusMetricsPlugin: absent unless the metrics plugin is enabled.
+         *     Authentication can be turned off for this route with arcadedb.serverMetrics.prometheus.requireAuthentication=false, which is how most scrape setups run it.
+         *
+         *     With authentication on, a caller other than the server administrator gets the series of the databases and types it may access, and the series that name no database.Requires PrometheusMetricsPlugin: absent unless the metrics plugin is enabled.
          */
         get: operations["scrapePrometheusMetrics"];
         put?: never;
@@ -2639,6 +2681,8 @@ export interface components {
                             }[];
                         };
                     }[];
+                    /** @description Present, and true, when the 'resultSetLimit' of the user's groups cut the answer */
+                    truncated?: boolean;
                 };
             };
         };
@@ -3115,6 +3159,10 @@ export interface components {
              * @enum {string}
              */
             status: "success";
+            /** @description Present, and true, when the 'resultSetLimit' of the user's groups cut the answer */
+            truncated?: boolean;
+            /** @description Present when the answer was cut, and says why */
+            warnings?: string[];
         };
         /** @description Prometheus error envelope */
         PromQLErrorResponse: {
@@ -3137,6 +3185,10 @@ export interface components {
              * @enum {string}
              */
             status: "success";
+            /** @description Present, and true, when the 'resultSetLimit' of the user's groups cut the answer */
+            truncated?: boolean;
+            /** @description Present when the answer was cut, and says why */
+            warnings?: string[];
         };
         /** @description Prometheus series response */
         PromQLSeriesResponse: {
@@ -3149,6 +3201,10 @@ export interface components {
              * @enum {string}
              */
             status: "success";
+            /** @description Present, and true, when the 'resultSetLimit' of the user's groups cut the answer */
+            truncated?: boolean;
+            /** @description Present when the answer was cut, and says why */
+            warnings?: string[];
         };
         /** @description Query request object */
         QueryRequest: {
@@ -3266,6 +3322,106 @@ export interface components {
             /** @description What was done, e.g. "User 'alice' created" */
             result: string;
         };
+        /** @description The users, groups and API tokens of a server, as the export returns them and the import takes them. It carries the password hashes: keep it like a password. */
+        SecurityDocument: {
+            /** @description The API token document as stored */
+            apiTokens: {
+                /** @description The tokens, by their hash. A plaintext token is refused by the import */
+                tokens: {
+                    /** @description Issue time as epoch milliseconds */
+                    createdAt?: number;
+                    /** @description Database the token is scoped to. '*' means every database */
+                    database: string;
+                    /** @description Whether this token's expiry has passed. Carried by the listing only. An expired token authenticates nobody, but it stays listed until the next token change retires it */
+                    expired?: boolean;
+                    /** @description Expiry as epoch milliseconds. 0 means the token does not expire */
+                    expiresAt?: number;
+                    /** @description Token name, unique among issued tokens */
+                    name: string;
+                    /** @description Permissions the token carries, in the same shape a group's 'types' map takes */
+                    permissions: {
+                        [key: string]: unknown;
+                    };
+                    /** @description SHA-256 hex of the token. The handle DELETE names; the only one the server keeps */
+                    tokenHash: string;
+                    /** @description Last characters of the plaintext token, so an operator can tell two entries apart */
+                    tokenSuffix?: string;
+                }[];
+                /** @description Schema version of the API token document */
+                version?: number;
+            };
+            /** @description The group document as stored */
+            groups: {
+                /** @description Group definitions per database, keyed by database name. '*' is a legal key and covers every database */
+                databases: {
+                    [key: string]: {
+                        /** @description The database's groups, keyed by group name */
+                        groups?: {
+                            [key: string]: {
+                                /** @description Server-level rights the group grants. Empty when it grants none */
+                                access?: string[];
+                                /**
+                                 * @description Maximum milliseconds a member's read may take. -1 for no limit
+                                 * @example -1
+                                 */
+                                readTimeout?: number;
+                                /**
+                                 * @description Maximum rows a member of this group may read in one result. -1 for no limit
+                                 * @example -1
+                                 */
+                                resultSetLimit?: number;
+                                /** @description Per-type permissions, keyed by type name. '*' is a legal key and covers every type. An open map because the keys are the schema's own type names. */
+                                types?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                        };
+                    };
+                };
+                /** @description Schema version of the group document */
+                version: number;
+            };
+            /** @description Every user, root included */
+            users: {
+                /** @description Database assignments, keyed by database name. '*' means every database */
+                databases?: {
+                    [key: string]: string[];
+                };
+                /** @description User name */
+                name: string;
+                /** @description The password hash. A plaintext password is refused by the import */
+                password?: string;
+            }[];
+            /** @description Version of this document */
+            version: number;
+        };
+        /** @description An import that did not complete. The three lists name the documents, each one of 'groups', 'users' and 'API tokens'. They are absent when the request was refused before the import started. */
+        SecurityImportIncomplete: {
+            /** @description The documents in force */
+            applied?: string[];
+            /** @description The lists below and the reason, as one sentence */
+            detail?: string;
+            /** @description What failed */
+            error: string;
+            /** @description Class name of the server-side exception */
+            exception?: string;
+            /** @description The documents that did not change */
+            notApplied?: string[];
+            /** @description The documents whose replication got no answer, or whose file could not be saved: they may be applied, or be applied later */
+            unconfirmed?: string[];
+        };
+        /** @description Result of a completed import */
+        SecurityImportResponse: {
+            /** @description How many entries of the document were imported */
+            result: {
+                /** @description Imported API tokens. Expired ones are not imported */
+                apiTokens: number;
+                /** @description Imported groups */
+                groups: number;
+                /** @description Imported users. root is counted only when it was imported */
+                users: number;
+            };
+        };
         /** @description What the caller wants seeded, and what it already holds */
         SecuritySeedRequest: {
             /** @description The Raft id of the peer an admission request reports on, sent together with declaredHttpAddress when the admission declared that peer's HTTP port (issue #8689). Ignored on a catch-up. */
@@ -3338,7 +3494,7 @@ export interface components {
             };
             /** @description This server's configured name */
             serverName: string;
-            /** @description Every server setting with its current and default value. Present with mode=default only. A setting marked hidden reports '*****' for both, and so does any setting whose key contains 'password'. */
+            /** @description Every server setting with its current and default value. Present with mode=default only. A setting marked hidden reports '*****' for both, and so does any setting whose key contains 'password'. The value of arcadedb.server.defaultDatabases is '*****' for a caller other than the server administrator. */
             settings?: {
                 /** @description Default value, masked the same way as 'value' */
                 default: unknown;
@@ -3688,6 +3844,8 @@ export interface components {
             }[];
             /** @description Number of buckets returned */
             count: number;
+            /** @description Whether the 'resultSetLimit' of the user's groups cut the answer to its oldest buckets */
+            truncated?: boolean;
             /** @description Time-series type name */
             type: string;
         };
@@ -3725,7 +3883,7 @@ export interface components {
             fields?: string[];
             /** @description Inclusive lower bound of the timestamp range. Unbounded when omitted. */
             from?: number;
-            /** @description Maximum rows to return for a raw (non-aggregated) query. Defaults to 20000. Ignored when 'aggregation' is present. */
+            /** @description Maximum rows to return for a raw (non-aggregated) query. Defaults to 20000. Ignored when 'aggregation' is present. The 'resultSetLimit' of the user's groups applies when it is lower. */
             limit?: number;
             /** @description Tag filter as name to value pairs. All pairs must match. A name that is no TAG column of the type is refused with 400 rather than ignored. */
             tags?: {
@@ -6996,6 +7154,16 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description The logout is not complete yet, retry */
+            503: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestIdHeader"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     invokeMcp: {
@@ -7966,7 +8134,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Precondition failed - the transport is not confidential. The token is returned in plaintext exactly once, so it is not written back over a cleartext connection to a non-loopback client when arcadedb.server.apiTokenRequireSecureTransport is enabled. Reconnect over HTTPS, or have a reverse proxy listed in arcadedb.server.apiTokenTrustedProxies terminate TLS in front of the server and report https through X-Forwarded-Proto or the RFC 7239 Forwarded header. On an HA cluster the leader applies the same check to the hop a follower forwarded the mint over */
+            /** @description Precondition failed - the transport is not confidential. The token is returned in plaintext exactly once, so it is not written back over a cleartext connection to a non-loopback client when arcadedb.server.apiTokenRequireSecureTransport is enabled (the default). Reconnect over HTTPS, or have a reverse proxy listed in arcadedb.server.apiTokenTrustedProxies terminate TLS in front of the server and report https through X-Forwarded-Proto or the RFC 7239 Forwarded header. On an HA cluster the leader applies the same check to the hop a follower forwarded the mint over */
             412: {
                 headers: {
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
@@ -8478,6 +8646,212 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description On an HA follower, the command is forwarded to the leader and the leader did not answer within 'arcadedb.ha.proxyReadTimeout' (or 'arcadedb.ha.proxyLongCommandTimeout' for a restore or an import). It may still be running on the leader: check there before retrying */
+            504: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestIdHeader"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    exportSecurity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The security document */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestIdHeader"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityDocument"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestIdHeader"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestIdHeader"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden - root user required */
+            403: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestIdHeader"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Precondition failed - the transport is not confidential. The document carries the password hashes, so it is accepted and returned only over HTTPS, to a loopback client, or through a reverse proxy listed in arcadedb.server.apiTokenTrustedProxies that reports https. On an HA cluster the hop from a follower to the leader follows the same rule */
+            412: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestIdHeader"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestIdHeader"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The server cannot make sure it has every committed security change, retry */
+            503: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestIdHeader"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description On an HA follower, the command is forwarded to the leader and the leader did not answer within 'arcadedb.ha.proxyReadTimeout' (or 'arcadedb.ha.proxyLongCommandTimeout' for a restore or an import). It may still be running on the leader: check there before retrying */
+            504: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestIdHeader"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    importSecurity: {
+        parameters: {
+            query: {
+                /** @description merge: an imported entry wins over the one with the same name, the others stay. replace: only the imported entries stay, plus root */
+                mode: "merge" | "replace";
+                /** @description Whether root is imported too. Defaults to false, which leaves root and its password as they are */
+                includeRoot?: boolean;
+            };
+            header?: {
+                /** @description Correlation id, echoed on the response and logged with the request. On this POST route it also makes a retry safe to send verbatim: a successful (2xx) response is kept for up to the milliseconds set by the 'arcadedb.ha.idempotencyCacheTtlMs' server setting, keyed by this id together with the method, path, database and body and bound to the authenticated user, and an identical retry is answered from it instead of executing again. The cache is also bounded by entry count and total size, so under pressure a completed response can be evicted before its TTL, and a retry then executes again. A failed request is not kept, so its retry executes afresh. While the first request is still executing, an identical retry waits briefly for it and then answers 409 with Retry-After rather than executing a second time. Not replayed: a request inside a client-managed transaction (it carries 'arcadedb- session-id'), a request asking for an NDJSON stream, and a response larger than the bytes set by the 'arcadedb.ha.idempotencyCacheMaxBodyBytes' server setting. A restore or import asked for as an SSE stream is replayed as a one-event stream carrying its 'completed' event. Use a new id for every distinct request. */
+                "X-Request-Id"?: components["parameters"]["RequestIdParam"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The document the export returned */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityDocument"];
+            };
+        };
+        responses: {
+            /** @description Security imported */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestIdHeader"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityImportResponse"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestIdHeader"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestIdHeader"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden - root user required */
+            403: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestIdHeader"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict - a node of the HA cluster has not proved it can read the change, for example during a rolling upgrade, and nothing was changed. exceptionArgs names the missing capability and the nodes. Send the import again once they are upgraded or reachable. Also: An identical request with the same 'X-Request-Id' is still executing. It was NOT executed again: retry it later with the same id, after 'Retry-After' seconds, to receive the result of the execution in progress. The body names RequestStillInFlightException. */
+            409: {
+                headers: {
+                    "Retry-After": components["headers"]["RetryAfterHeader"];
+                    "X-Request-Id": components["headers"]["RequestIdHeader"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Precondition failed - the transport is not confidential. The document carries the password hashes, so it is accepted and returned only over HTTPS, to a loopback client, or through a reverse proxy listed in arcadedb.server.apiTokenTrustedProxies that reports https. On an HA cluster the hop from a follower to the leader follows the same rule */
+            412: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestIdHeader"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestIdHeader"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The import did not complete. Run the same import again to complete it */
+            503: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestIdHeader"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityImportIncomplete"];
                 };
             };
             /** @description On an HA follower, the command is forwarded to the leader and the leader did not answer within 'arcadedb.ha.proxyReadTimeout' (or 'arcadedb.ha.proxyLongCommandTimeout' for a restore or an import). It may still be running on the leader: check there before retrying */
@@ -11554,6 +11928,8 @@ export interface operations {
             /** @description Snappy-compressed protobuf ReadResponse */
             200: {
                 headers: {
+                    /** @description Sent with the value true when the resultSetLimit of the user's groups cut the response */
+                    "X-ArcadeDB-Truncated"?: string;
                     "X-Request-Id": components["headers"]["RequestIdHeader"];
                     /** @description Present only when the request named a session id this server could not resolve (committed, rolled back, expired, or owned by another principal). It carries that id reduced to the characters a session id is made of - anything else becomes '?', and an overlong one is truncated - and says this answer was produced OUTSIDE the transaction the caller named rather than inside it. The call is not refused, which is what keeps a read-after-commit and an idempotent retry working; the gRPC TimeSeriesQuery and TimeSeriesLatest RPCs refuse the same case with FAILED_PRECONDITION, following their own protocol's convention. */
                     "arcadedb-session-expired"?: string;

@@ -421,6 +421,11 @@ class ArcadeDbAdminServiceStub:
     """
     CreateApiToken: _grpc.UnaryUnaryMultiCallable[_arcadedb_server_pb2.CreateApiTokenRequest, _arcadedb_server_pb2.CreateApiTokenResponse]
     DeleteApiToken: _grpc.UnaryUnaryMultiCallable[_arcadedb_server_pb2.DeleteApiTokenRequest, _arcadedb_server_pb2.DeleteApiTokenResponse]
+    ExportSecurity: _grpc.UnaryUnaryMultiCallable[_arcadedb_server_pb2.ExportSecurityRequest, _arcadedb_server_pb2.ExportSecurityResponse]
+    """Users, groups and API tokens as one document, password hashes included (issue #15716). A database backup does not
+    contain them. Root only, leader only, and refused like CreateApiToken on a transport that does not protect it.
+    """
+    ImportSecurity: _grpc.UnaryUnaryMultiCallable[_arcadedb_server_pb2.ImportSecurityRequest, _arcadedb_server_pb2.ImportSecurityResponse]
     SetServerSetting: _grpc.UnaryUnaryMultiCallable[_arcadedb_server_pb2.SetServerSettingRequest, _arcadedb_server_pb2.SetServerSettingResponse]
     """settings"""
     SetDatabaseSetting: _grpc.UnaryUnaryMultiCallable[_arcadedb_server_pb2.SetDatabaseSettingRequest, _arcadedb_server_pb2.SetDatabaseSettingResponse]
@@ -532,6 +537,11 @@ class ArcadeDbAdminServiceAsyncStub(ArcadeDbAdminServiceStub):
     """
     CreateApiToken: _aio.UnaryUnaryMultiCallable[_arcadedb_server_pb2.CreateApiTokenRequest, _arcadedb_server_pb2.CreateApiTokenResponse]  # type: ignore[assignment]
     DeleteApiToken: _aio.UnaryUnaryMultiCallable[_arcadedb_server_pb2.DeleteApiTokenRequest, _arcadedb_server_pb2.DeleteApiTokenResponse]  # type: ignore[assignment]
+    ExportSecurity: _aio.UnaryUnaryMultiCallable[_arcadedb_server_pb2.ExportSecurityRequest, _arcadedb_server_pb2.ExportSecurityResponse]  # type: ignore[assignment]
+    """Users, groups and API tokens as one document, password hashes included (issue #15716). A database backup does not
+    contain them. Root only, leader only, and refused like CreateApiToken on a transport that does not protect it.
+    """
+    ImportSecurity: _aio.UnaryUnaryMultiCallable[_arcadedb_server_pb2.ImportSecurityRequest, _arcadedb_server_pb2.ImportSecurityResponse]  # type: ignore[assignment]
     SetServerSetting: _aio.UnaryUnaryMultiCallable[_arcadedb_server_pb2.SetServerSettingRequest, _arcadedb_server_pb2.SetServerSettingResponse]  # type: ignore[assignment]
     """settings"""
     SetDatabaseSetting: _aio.UnaryUnaryMultiCallable[_arcadedb_server_pb2.SetDatabaseSettingRequest, _arcadedb_server_pb2.SetDatabaseSettingResponse]  # type: ignore[assignment]
@@ -766,6 +776,23 @@ class ArcadeDbAdminServiceServicer(metaclass=_abc_1.ABCMeta):
         request: _arcadedb_server_pb2.DeleteApiTokenRequest,
         context: _ServicerContext,
     ) -> _typing.Union[_arcadedb_server_pb2.DeleteApiTokenResponse, _abc.Awaitable[_arcadedb_server_pb2.DeleteApiTokenResponse]]: ...
+
+    @_abc_1.abstractmethod
+    def ExportSecurity(
+        self,
+        request: _arcadedb_server_pb2.ExportSecurityRequest,
+        context: _ServicerContext,
+    ) -> _typing.Union[_arcadedb_server_pb2.ExportSecurityResponse, _abc.Awaitable[_arcadedb_server_pb2.ExportSecurityResponse]]:
+        """Users, groups and API tokens as one document, password hashes included (issue #15716). A database backup does not
+        contain them. Root only, leader only, and refused like CreateApiToken on a transport that does not protect it.
+        """
+
+    @_abc_1.abstractmethod
+    def ImportSecurity(
+        self,
+        request: _arcadedb_server_pb2.ImportSecurityRequest,
+        context: _ServicerContext,
+    ) -> _typing.Union[_arcadedb_server_pb2.ImportSecurityResponse, _abc.Awaitable[_arcadedb_server_pb2.ImportSecurityResponse]]: ...
 
     @_abc_1.abstractmethod
     def SetServerSetting(

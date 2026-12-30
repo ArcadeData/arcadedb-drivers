@@ -24,10 +24,12 @@ class GrafanaQueryResponseResultsAdditionalProperty:
     Attributes:
         frames (list[GrafanaQueryResponseResultsAdditionalPropertyFramesItem]): Frames produced by the target
         error (str | Unset): Why the target could not be resolved. Present only when it failed; 'frames' is then empty.
+        truncated (bool | Unset): Present, and true, when the 'resultSetLimit' of the user's groups cut the answer
     """
 
     frames: list[GrafanaQueryResponseResultsAdditionalPropertyFramesItem]
     error: str | Unset = UNSET
+    truncated: bool | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -38,6 +40,8 @@ class GrafanaQueryResponseResultsAdditionalProperty:
 
         error = self.error
 
+        truncated = self.truncated
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -47,6 +51,8 @@ class GrafanaQueryResponseResultsAdditionalProperty:
         )
         if error is not UNSET:
             field_dict["error"] = error
+        if truncated is not UNSET:
+            field_dict["truncated"] = truncated
 
         return field_dict
 
@@ -66,9 +72,12 @@ class GrafanaQueryResponseResultsAdditionalProperty:
 
         error = d.pop("error", UNSET)
 
+        truncated = d.pop("truncated", UNSET)
+
         grafana_query_response_results_additional_property = cls(
             frames=frames,
             error=error,
+            truncated=truncated,
         )
 
         grafana_query_response_results_additional_property.additional_properties = d

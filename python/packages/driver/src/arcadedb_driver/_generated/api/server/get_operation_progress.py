@@ -78,8 +78,10 @@ def sync_detailed(
     """List in-progress maintenance operations
 
      Returns the long-running maintenance operations currently running on this server for one database,
-    with their step-by-step progress. Reads a lock-free snapshot: no database access and no transaction,
-    so polling at any frequency is safe and cannot interfere with the operation being watched.
+    with their step-by-step progress. Reads a lock-free snapshot: no database is opened and no
+    transaction is started, so polling at any frequency is safe and cannot interfere with the operation
+    being watched. A caller who may not read every type of the database gets an empty stepName, done=0
+    and total=-1.
 
     Args:
         database (str):
@@ -111,8 +113,10 @@ def sync(
     """List in-progress maintenance operations
 
      Returns the long-running maintenance operations currently running on this server for one database,
-    with their step-by-step progress. Reads a lock-free snapshot: no database access and no transaction,
-    so polling at any frequency is safe and cannot interfere with the operation being watched.
+    with their step-by-step progress. Reads a lock-free snapshot: no database is opened and no
+    transaction is started, so polling at any frequency is safe and cannot interfere with the operation
+    being watched. A caller who may not read every type of the database gets an empty stepName, done=0
+    and total=-1.
 
     Args:
         database (str):
@@ -139,8 +143,10 @@ async def asyncio_detailed(
     """List in-progress maintenance operations
 
      Returns the long-running maintenance operations currently running on this server for one database,
-    with their step-by-step progress. Reads a lock-free snapshot: no database access and no transaction,
-    so polling at any frequency is safe and cannot interfere with the operation being watched.
+    with their step-by-step progress. Reads a lock-free snapshot: no database is opened and no
+    transaction is started, so polling at any frequency is safe and cannot interfere with the operation
+    being watched. A caller who may not read every type of the database gets an empty stepName, done=0
+    and total=-1.
 
     Args:
         database (str):
@@ -170,8 +176,10 @@ async def asyncio(
     """List in-progress maintenance operations
 
      Returns the long-running maintenance operations currently running on this server for one database,
-    with their step-by-step progress. Reads a lock-free snapshot: no database access and no transaction,
-    so polling at any frequency is safe and cannot interfere with the operation being watched.
+    with their step-by-step progress. Reads a lock-free snapshot: no database is opened and no
+    transaction is started, so polling at any frequency is safe and cannot interfere with the operation
+    being watched. A caller who may not read every type of the database gets an empty stepName, done=0
+    and total=-1.
 
     Args:
         database (str):

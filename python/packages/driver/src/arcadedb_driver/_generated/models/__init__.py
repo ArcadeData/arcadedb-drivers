@@ -157,6 +157,7 @@ from .hybrid_search_response_legs_vector import HybridSearchResponseLegsVector
 from .hybrid_search_response_results_item import HybridSearchResponseResultsItem
 from .hybrid_search_response_results_item_properties import HybridSearchResponseResultsItemProperties
 from .hybrid_search_response_results_item_sources_item import HybridSearchResponseResultsItemSourcesItem
+from .import_security_mode import ImportSecurityMode
 from .json_rpc_message_type_0_error import JsonRpcMessageType0Error
 from .json_rpc_message_type_0_jsonrpc import JsonRpcMessageType0Jsonrpc
 from .json_rpc_message_type_1_item_error import JsonRpcMessageType1ItemError
@@ -215,6 +216,27 @@ from .running_query import RunningQuery
 from .save_group_request import SaveGroupRequest
 from .save_group_request_types import SaveGroupRequestTypes
 from .security_admin_result import SecurityAdminResult
+from .security_document import SecurityDocument
+from .security_document_api_tokens import SecurityDocumentApiTokens
+from .security_document_api_tokens_tokens_item import SecurityDocumentApiTokensTokensItem
+from .security_document_api_tokens_tokens_item_permissions import SecurityDocumentApiTokensTokensItemPermissions
+from .security_document_groups import SecurityDocumentGroups
+from .security_document_groups_databases import SecurityDocumentGroupsDatabases
+from .security_document_groups_databases_additional_property import SecurityDocumentGroupsDatabasesAdditionalProperty
+from .security_document_groups_databases_additional_property_groups import (
+    SecurityDocumentGroupsDatabasesAdditionalPropertyGroups,
+)
+from .security_document_groups_databases_additional_property_groups_additional_property import (
+    SecurityDocumentGroupsDatabasesAdditionalPropertyGroupsAdditionalProperty,
+)
+from .security_document_groups_databases_additional_property_groups_additional_property_types import (
+    SecurityDocumentGroupsDatabasesAdditionalPropertyGroupsAdditionalPropertyTypes,
+)
+from .security_document_users_item import SecurityDocumentUsersItem
+from .security_document_users_item_databases import SecurityDocumentUsersItemDatabases
+from .security_import_incomplete import SecurityImportIncomplete
+from .security_import_response import SecurityImportResponse
+from .security_import_response_result import SecurityImportResponseResult
 from .security_seed_request import SecuritySeedRequest
 from .security_seed_request_fingerprints import SecuritySeedRequestFingerprints
 from .security_seed_response import SecuritySeedResponse
@@ -445,6 +467,7 @@ __all__ = (
     "HybridSearchResponseResultsItem",
     "HybridSearchResponseResultsItemProperties",
     "HybridSearchResponseResultsItemSourcesItem",
+    "ImportSecurityMode",
     "JsonRpcMessageType0Error",
     "JsonRpcMessageType0Jsonrpc",
     "JsonRpcMessageType1ItemError",
@@ -503,6 +526,21 @@ __all__ = (
     "SaveGroupRequest",
     "SaveGroupRequestTypes",
     "SecurityAdminResult",
+    "SecurityDocument",
+    "SecurityDocumentApiTokens",
+    "SecurityDocumentApiTokensTokensItem",
+    "SecurityDocumentApiTokensTokensItemPermissions",
+    "SecurityDocumentGroups",
+    "SecurityDocumentGroupsDatabases",
+    "SecurityDocumentGroupsDatabasesAdditionalProperty",
+    "SecurityDocumentGroupsDatabasesAdditionalPropertyGroups",
+    "SecurityDocumentGroupsDatabasesAdditionalPropertyGroupsAdditionalProperty",
+    "SecurityDocumentGroupsDatabasesAdditionalPropertyGroupsAdditionalPropertyTypes",
+    "SecurityDocumentUsersItem",
+    "SecurityDocumentUsersItemDatabases",
+    "SecurityImportIncomplete",
+    "SecurityImportResponse",
+    "SecurityImportResponseResult",
     "SecuritySeedRequest",
     "SecuritySeedRequestFingerprints",
     "SecuritySeedResponse",

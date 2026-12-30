@@ -531,15 +531,15 @@ const info = await grpc.rawAdmin.getServerInfo({
 There is no facade over it, and that is the design rather than an omission. `streamQuery`,
 `insertStream`, `timeSeriesWriteStream` and `transaction` exist because the generated client alone
 handles those four RPCs badly - batches to flatten, envelope bookkeeping to get right, a
-begin/commit/rollback sequence to hold together. 43 of the admin service's 46 RPCs are plain unary
+begin/commit/rollback sequence to hold together. 45 of the admin service's 48 RPCs are plain unary
 calls: build a request message, await one response message. A wrapper around any of those would be
 a renamed passthrough, which is the bar `vectorSearch` and `timeSeriesWrite` are already held to
 above.
 
-### The 46 RPCs
+### The 48 RPCs
 
 Every backticked name between the two markers below is one RPC of `ArcadeDbAdminService`, and a
-test asserts that this set equals the generated stub's own method set. A hand-written list of 46
+test asserts that this set equals the generated stub's own method set. A hand-written list of 48
 names is exactly the kind of prose that rots on the next contract bump, and a stale list is worse
 than no list, because a reader trusts it.
 
@@ -549,7 +549,7 @@ than no list, because a reader trusts it.
 | --- | --- |
 | Databases | `CreateDatabase`, `DropDatabase`, `OpenDatabase`, `CloseDatabase`, `AlignDatabase`, `ExistsDatabase`, `GetDatabaseInfo`, `GetProgress` |
 | Discovery and probes | `Ping`, `GetServerInfo`, `ListDatabases`, `Health`, `Ready` |
-| Security | `CreateUser`, `UpdateUser`, `DeleteUser`, `ListUsers`, `ListGroups`, `SaveGroup`, `DeleteGroup`, `ListApiTokens`, `CreateApiToken`, `DeleteApiToken` |
+| Security | `CreateUser`, `UpdateUser`, `DeleteUser`, `ListUsers`, `ListGroups`, `SaveGroup`, `DeleteGroup`, `ListApiTokens`, `CreateApiToken`, `DeleteApiToken`, `ExportSecurity`, `ImportSecurity` |
 | Settings | `SetServerSetting`, `SetDatabaseSetting` |
 | Backup | `GetBackupConfig`, `SetBackupConfig`, `ListBackups`, `TriggerBackup`, `DeleteBackup` |
 | Profiler | `ProfilerStart`, `ProfilerStop`, `ProfilerReset`, `ProfilerResults`, `ProfilerList`, `ProfilerLoad` |
@@ -562,9 +562,10 @@ Authorization is the server's business, not this client's, and it is not uniform
 `Ping`, `GetServerInfo`, `ListDatabases`, `ExistsDatabase` and `GetDatabaseInfo` need only a valid
 account, `GetProgress` needs an account granted the database it names, and everything else needs
 the server-admin (root) principal. `CreateDatabase`, `DropDatabase`, `CreateUser`, `DeleteUser`,
-`RestoreBackup`, `RestoreDatabase` and `ImportDatabase` are additionally refused on a cluster
-follower with `FAILED_PRECONDITION` and the leader's address on the `arcadedb-leader-*` trailers -
-gRPC has no request proxy, so the caller redirects itself rather than being forwarded.
+`RestoreBackup`, `RestoreDatabase`, `ImportDatabase`, `ExportSecurity` and `ImportSecurity` are
+additionally refused on a cluster follower with `FAILED_PRECONDITION` and the leader's address on
+the `arcadedb-leader-*` trailers - gRPC has no request proxy, so the caller redirects itself rather
+than being forwarded.
 
 ### The three server-streaming RPCs
 
@@ -588,7 +589,7 @@ unauthenticated over HTTP, so a container orchestrator can probe a node without 
 
 ### `auth` does nothing for the admin service
 
-44 of the 46 RPCs above authenticate from a `DatabaseCredentials` field **inside the request
+46 of the 48 RPCs above authenticate from a `DatabaseCredentials` field **inside the request
 message** - the `credentials: { username, password }` in the example at the top of this section, set
 per call - rather than from gRPC metadata, the way every data-plane call in this package does. This
 is a property of the contract, not of this client, and it is the single most surprising thing about
@@ -624,7 +625,7 @@ Four things about that guard are deliberate:
   `passwordAuth`, and with no `auth` at all.
 - **`Health` and `Ready` are refused too**, even though they carry no credentials. The guard
   protects the stub as a whole rather than a per-RPC list, and carving those two back out would mean
-  wrapping the other 44 - the facade this package deliberately does not have. Probing health over a
+  wrapping the other 46 - the facade this package deliberately does not have. Probing health over a
   plaintext channel costs one `insecure: true`, and that is the cheaper end of the trade.
 - **It throws a plain `Error`**, consistent with the plaintext-password guard beside it
   (`createClient` throws the same way under "Authentication" above). The Python sibling raises an
@@ -644,7 +645,7 @@ will ever show it, which is why `DeleteApiToken` revokes by hash and refuses to 
 itself. The server enforces that independently of anything in this package: `CreateApiToken` is
 refused with `FAILED_PRECONDITION` over a cleartext channel to a remote host, and answered only over
 TLS or from a loopback peer. `insecure: true` does not reach that check - it lifts this client's own
-guard on `rawAdmin`, not the server's separate one on this single RPC, so a caller who opted in to
+guard on `rawAdmin`, not the server's separate one on this RPC, so a caller who opted in to
 unblock `rawAdmin` over a plaintext baseUrl to a remote host can still watch `CreateApiToken` refuse
 to mint anything. This package never touches that response. Both auth interceptors set request headers and
 `return next(req)` without looking at what comes back; they are request-side by construction, and
@@ -655,6 +656,19 @@ server-side. That is pinned by a test rather than left as a reading of the sourc
 that started inspecting responses, or a stray `console.log`, fails the suite - the test scans `src/`
 and deliberately skips `src/gen/`, generated code this package never hand-edits and so can never be
 the source of a leak.
+
+### `ExportSecurity` and `ImportSecurity` carry secret material too
+
+`ExportSecurityResponse.documentJson` and `ImportSecurityRequest.documentJson` hold every user, group
+and API token as one JSON document, password and token hashes included: treat it as a secret wherever
+you store it. A database backup does not contain it. The server applies the same transport check as
+for `CreateApiToken`, so both are refused with `FAILED_PRECONDITION` over a cleartext channel to a
+remote host, `insecure: true` or not.
+
+An `ImportSecurity` request is limited to 1 MiB decoded, and a larger one is refused with
+`RESOURCE_EXHAUSTED`; import such a document over HTTP instead, through
+`POST /api/v1/server/security/import`. An import that stops partway is `UNAVAILABLE` and names what
+was applied; sending the same request again completes it.
 
 ## Errors: `ConnectError`, not `ArcadeDBError`
 

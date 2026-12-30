@@ -1135,6 +1135,16 @@ class ArcadeDbAdminServiceStub:
                 request_serializer=arcadedb__driver__grpc_dot___generated_dot_arcadedb__server__pb2.DeleteApiTokenRequest.SerializeToString,
                 response_deserializer=arcadedb__driver__grpc_dot___generated_dot_arcadedb__server__pb2.DeleteApiTokenResponse.FromString,
                 _registered_method=True)
+        self.ExportSecurity = channel.unary_unary(
+                '/com.arcadedb.grpc.ArcadeDbAdminService/ExportSecurity',
+                request_serializer=arcadedb__driver__grpc_dot___generated_dot_arcadedb__server__pb2.ExportSecurityRequest.SerializeToString,
+                response_deserializer=arcadedb__driver__grpc_dot___generated_dot_arcadedb__server__pb2.ExportSecurityResponse.FromString,
+                _registered_method=True)
+        self.ImportSecurity = channel.unary_unary(
+                '/com.arcadedb.grpc.ArcadeDbAdminService/ImportSecurity',
+                request_serializer=arcadedb__driver__grpc_dot___generated_dot_arcadedb__server__pb2.ImportSecurityRequest.SerializeToString,
+                response_deserializer=arcadedb__driver__grpc_dot___generated_dot_arcadedb__server__pb2.ImportSecurityResponse.FromString,
+                _registered_method=True)
         self.SetServerSetting = channel.unary_unary(
                 '/com.arcadedb.grpc.ArcadeDbAdminService/SetServerSetting',
                 request_serializer=arcadedb__driver__grpc_dot___generated_dot_arcadedb__server__pb2.SetServerSettingRequest.SerializeToString,
@@ -1421,6 +1431,20 @@ class ArcadeDbAdminServiceServicer:
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def ExportSecurity(self, request, context):
+        """Users, groups and API tokens as one document, password hashes included (issue #15716). A database backup does not
+        contain them. Root only, leader only, and refused like CreateApiToken on a transport that does not protect it.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ImportSecurity(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
     def SetServerSetting(self, request, context):
         """settings
         """
@@ -1702,6 +1726,16 @@ def add_ArcadeDbAdminServiceServicer_to_server(servicer, server):
                     servicer.DeleteApiToken,
                     request_deserializer=arcadedb__driver__grpc_dot___generated_dot_arcadedb__server__pb2.DeleteApiTokenRequest.FromString,
                     response_serializer=arcadedb__driver__grpc_dot___generated_dot_arcadedb__server__pb2.DeleteApiTokenResponse.SerializeToString,
+            ),
+            'ExportSecurity': grpc.unary_unary_rpc_method_handler(
+                    servicer.ExportSecurity,
+                    request_deserializer=arcadedb__driver__grpc_dot___generated_dot_arcadedb__server__pb2.ExportSecurityRequest.FromString,
+                    response_serializer=arcadedb__driver__grpc_dot___generated_dot_arcadedb__server__pb2.ExportSecurityResponse.SerializeToString,
+            ),
+            'ImportSecurity': grpc.unary_unary_rpc_method_handler(
+                    servicer.ImportSecurity,
+                    request_deserializer=arcadedb__driver__grpc_dot___generated_dot_arcadedb__server__pb2.ImportSecurityRequest.FromString,
+                    response_serializer=arcadedb__driver__grpc_dot___generated_dot_arcadedb__server__pb2.ImportSecurityResponse.SerializeToString,
             ),
             'SetServerSetting': grpc.unary_unary_rpc_method_handler(
                     servicer.SetServerSetting,
@@ -2423,6 +2457,60 @@ class ArcadeDbAdminService:
             '/com.arcadedb.grpc.ArcadeDbAdminService/DeleteApiToken',
             arcadedb__driver__grpc_dot___generated_dot_arcadedb__server__pb2.DeleteApiTokenRequest.SerializeToString,
             arcadedb__driver__grpc_dot___generated_dot_arcadedb__server__pb2.DeleteApiTokenResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ExportSecurity(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/com.arcadedb.grpc.ArcadeDbAdminService/ExportSecurity',
+            arcadedb__driver__grpc_dot___generated_dot_arcadedb__server__pb2.ExportSecurityRequest.SerializeToString,
+            arcadedb__driver__grpc_dot___generated_dot_arcadedb__server__pb2.ExportSecurityResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ImportSecurity(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/com.arcadedb.grpc.ArcadeDbAdminService/ImportSecurity',
+            arcadedb__driver__grpc_dot___generated_dot_arcadedb__server__pb2.ImportSecurityRequest.SerializeToString,
+            arcadedb__driver__grpc_dot___generated_dot_arcadedb__server__pb2.ImportSecurityResponse.FromString,
             options,
             channel_credentials,
             insecure,

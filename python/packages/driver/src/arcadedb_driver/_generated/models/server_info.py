@@ -49,7 +49,8 @@ class ServerInfo:
                 ignored.
             settings (list[ServerInfoSettingsItem] | Unset): Every server setting with its current and default value.
                 Present with mode=default only. A setting marked hidden reports '*****' for both, and so does any setting whose
-                key contains 'password'.
+                key contains 'password'. The value of arcadedb.server.defaultDatabases is '*****' for a caller other than the
+                server administrator.
     """
 
     languages: list[str]

@@ -683,11 +683,11 @@ class AsyncArcadeDBGrpcClient:
     `raw_admin` is the generated stub for `com.arcadedb.grpc.ArcadeDbAdminService` - the
     control plane (database lifecycle, users, groups, API tokens, settings, backups, the
     profiler, server shutdown/cluster operations, `Health`/`Ready`). No facade wraps any
-    of its 46 RPCs: each is a one-line stub call, exactly like the data-plane RPCs `raw`
+    of its 48 RPCs: each is a one-line stub call, exactly like the data-plane RPCs `raw`
     reaches without a wrapper.
 
     `raw_admin` is built from the SAME `channel` as `raw`, so it shares this client's TLS
-    policy - but NOT its authentication. 44 of the 46 admin RPCs (everything but `Health`
+    policy - but NOT its authentication. 46 of the 48 admin RPCs (everything but `Health`
     and `Ready`) authenticate from a `DatabaseCredentials` field INSIDE the request
     message, not from the channel's auth interceptor, so `bearer_auth`/`password_auth` do
     nothing for them. Reading `raw_admin` raises `InsecureChannelError` unless
@@ -736,7 +736,7 @@ class AsyncArcadeDBGrpcClient:
         if not self._allow_admin:
             raise InsecureChannelError(
                 "raw_admin: refusing to expose ArcadeDbAdminService over a channel that may be "
-                "insecure. 44 of its 46 RPCs (everything but Health and Ready) carry "
+                "insecure. 46 of its 48 RPCs (everything but Health and Ready) carry "
                 "DatabaseCredentials in the request body, which would travel in cleartext "
                 "regardless of any auth interceptor. Pass credentials=grpc.ssl_channel_credentials() "
                 "or insecure=True to create_client, or allow_admin=True to this class's "

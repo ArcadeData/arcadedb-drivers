@@ -2281,6 +2281,10 @@
                     "type": "object"
                   },
                   "type": "array"
+                },
+                "truncated": {
+                  "description": "Present, and true, when the 'resultSetLimit' of the user's groups cut the answer",
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -3411,6 +3415,18 @@
               "success"
             ],
             "type": "string"
+          },
+          "truncated": {
+            "description": "Present, and true, when the 'resultSetLimit' of the user's groups cut the answer",
+            "type": "boolean"
+          },
+          "warnings": {
+            "description": "Present when the answer was cut, and says why",
+            "items": {
+              "description": "Warning",
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -3462,6 +3478,18 @@
               "success"
             ],
             "type": "string"
+          },
+          "truncated": {
+            "description": "Present, and true, when the 'resultSetLimit' of the user's groups cut the answer",
+            "type": "boolean"
+          },
+          "warnings": {
+            "description": "Present when the answer was cut, and says why",
+            "items": {
+              "description": "Warning",
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -3491,6 +3519,18 @@
               "success"
             ],
             "type": "string"
+          },
+          "truncated": {
+            "description": "Present, and true, when the 'resultSetLimit' of the user's groups cut the answer",
+            "type": "boolean"
+          },
+          "warnings": {
+            "description": "Present when the answer was cut, and says why",
+            "items": {
+              "description": "Warning",
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -3758,6 +3798,251 @@
         ],
         "type": "object"
       },
+      "SecurityDocument": {
+        "description": "The users, groups and API tokens of a server, as the export returns them and the import takes them. It carries the password hashes: keep it like a password.",
+        "properties": {
+          "apiTokens": {
+            "description": "The API token document as stored",
+            "properties": {
+              "tokens": {
+                "description": "The tokens, by their hash. A plaintext token is refused by the import",
+                "items": {
+                  "description": "One issued API token, as metadata only",
+                  "properties": {
+                    "createdAt": {
+                      "description": "Issue time as epoch milliseconds",
+                      "type": "integer"
+                    },
+                    "database": {
+                      "description": "Database the token is scoped to. '*' means every database",
+                      "type": "string"
+                    },
+                    "expired": {
+                      "description": "Whether this token's expiry has passed. Carried by the listing only. An expired token authenticates nobody, but it stays listed until the next token change retires it",
+                      "type": "boolean"
+                    },
+                    "expiresAt": {
+                      "description": "Expiry as epoch milliseconds. 0 means the token does not expire",
+                      "type": "integer"
+                    },
+                    "name": {
+                      "description": "Token name, unique among issued tokens",
+                      "type": "string"
+                    },
+                    "permissions": {
+                      "additionalProperties": true,
+                      "description": "Permissions the token carries, in the same shape a group's 'types' map takes",
+                      "type": "object"
+                    },
+                    "tokenHash": {
+                      "description": "SHA-256 hex of the token. The handle DELETE names; the only one the server keeps",
+                      "type": "string"
+                    },
+                    "tokenSuffix": {
+                      "description": "Last characters of the plaintext token, so an operator can tell two entries apart",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "database",
+                    "name",
+                    "permissions",
+                    "tokenHash"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "version": {
+                "description": "Schema version of the API token document",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "tokens"
+            ],
+            "type": "object"
+          },
+          "groups": {
+            "description": "The group document as stored",
+            "properties": {
+              "databases": {
+                "additionalProperties": {
+                  "description": "One database's groups",
+                  "properties": {
+                    "groups": {
+                      "additionalProperties": {
+                        "description": "One group's permissions on one database, as stored. A member that is absent has its default",
+                        "properties": {
+                          "access": {
+                            "description": "Server-level rights the group grants. Empty when it grants none",
+                            "items": {
+                              "description": "Access right",
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "readTimeout": {
+                            "description": "Maximum milliseconds a member's read may take. -1 for no limit",
+                            "example": -1,
+                            "type": "integer"
+                          },
+                          "resultSetLimit": {
+                            "description": "Maximum rows a member of this group may read in one result. -1 for no limit",
+                            "example": -1,
+                            "type": "integer"
+                          },
+                          "types": {
+                            "additionalProperties": true,
+                            "description": "Per-type permissions, keyed by type name. '*' is a legal key and covers every type. An open map because the keys are the schema's own type names.",
+                            "type": "object"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "description": "The database's groups, keyed by group name",
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                },
+                "description": "Group definitions per database, keyed by database name. '*' is a legal key and covers every database",
+                "type": "object"
+              },
+              "version": {
+                "description": "Schema version of the group document",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "databases",
+              "version"
+            ],
+            "type": "object"
+          },
+          "users": {
+            "description": "Every user, root included",
+            "items": {
+              "description": "One server user, as stored",
+              "properties": {
+                "databases": {
+                  "additionalProperties": {
+                    "description": "Groups the user holds on this database",
+                    "items": {
+                      "description": "Group name",
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "description": "Database assignments, keyed by database name. '*' means every database",
+                  "type": "object"
+                },
+                "name": {
+                  "description": "User name",
+                  "type": "string"
+                },
+                "password": {
+                  "description": "The password hash. A plaintext password is refused by the import",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "version": {
+            "description": "Version of this document",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "apiTokens",
+          "groups",
+          "users",
+          "version"
+        ],
+        "type": "object"
+      },
+      "SecurityImportIncomplete": {
+        "description": "An import that did not complete. The three lists name the documents, each one of 'groups', 'users' and 'API tokens'. They are absent when the request was refused before the import started.",
+        "properties": {
+          "applied": {
+            "description": "The documents in force",
+            "items": {
+              "description": "Document name",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "detail": {
+            "description": "The lists below and the reason, as one sentence",
+            "type": "string"
+          },
+          "error": {
+            "description": "What failed",
+            "type": "string"
+          },
+          "exception": {
+            "description": "Class name of the server-side exception",
+            "type": "string"
+          },
+          "notApplied": {
+            "description": "The documents that did not change",
+            "items": {
+              "description": "Document name",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "unconfirmed": {
+            "description": "The documents whose replication got no answer, or whose file could not be saved: they may be applied, or be applied later",
+            "items": {
+              "description": "Document name",
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object"
+      },
+      "SecurityImportResponse": {
+        "description": "Result of a completed import",
+        "properties": {
+          "result": {
+            "description": "How many entries of the document were imported",
+            "properties": {
+              "apiTokens": {
+                "description": "Imported API tokens. Expired ones are not imported",
+                "type": "integer"
+              },
+              "groups": {
+                "description": "Imported groups",
+                "type": "integer"
+              },
+              "users": {
+                "description": "Imported users. root is counted only when it was imported",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "apiTokens",
+              "groups",
+              "users"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "type": "object"
+      },
       "SecuritySeedRequest": {
         "description": "What the caller wants seeded, and what it already holds",
         "properties": {
@@ -3940,7 +4225,7 @@
             "type": "string"
           },
           "settings": {
-            "description": "Every server setting with its current and default value. Present with mode=default only. A setting marked hidden reports '*****' for both, and so does any setting whose key contains 'password'.",
+            "description": "Every server setting with its current and default value. Present with mode=default only. A setting marked hidden reports '*****' for both, and so does any setting whose key contains 'password'. The value of arcadedb.server.defaultDatabases is '*****' for a caller other than the server administrator.",
             "items": {
               "description": "One server setting",
               "properties": {
@@ -4811,6 +5096,10 @@
             "description": "Number of buckets returned",
             "type": "integer"
           },
+          "truncated": {
+            "description": "Whether the 'resultSetLimit' of the user's groups cut the answer to its oldest buckets",
+            "type": "boolean"
+          },
           "type": {
             "description": "Time-series type name",
             "type": "string"
@@ -4922,7 +5211,7 @@
             "type": "integer"
           },
           "limit": {
-            "description": "Maximum rows to return for a raw (non-aggregated) query. Defaults to 20000. Ignored when 'aggregation' is present.",
+            "description": "Maximum rows to return for a raw (non-aggregated) query. Defaults to 20000. Ignored when 'aggregation' is present. The 'resultSetLimit' of the user's groups applies when it is lower.",
             "type": "integer"
           },
           "tags": {
@@ -10221,7 +10510,7 @@
     },
     "/api/v1/logout": {
       "post": {
-        "description": "Invalidates the session token presented on the Authorization header. Answers 204 with no body.",
+        "description": "Invalidates the session token presented on the Authorization header. Answers 204 with no body. In a cluster, answers 503 with Retry-After when the server that issued the session did not confirm: the logout is not complete and is to be repeated with the same token.",
         "operationId": "logout",
         "parameters": [
           {
@@ -10279,6 +10568,21 @@
               }
             },
             "description": "Internal server error",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestIdHeader"
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The logout is not complete yet, retry",
             "headers": {
               "X-Request-Id": {
                 "$ref": "#/components/headers/RequestIdHeader"
@@ -10659,7 +10963,7 @@
     },
     "/api/v1/progress/{database}": {
       "get": {
-        "description": "Returns the long-running maintenance operations currently running on this server for one database, with their step-by-step progress. Reads a lock-free snapshot: no database access and no transaction, so polling at any frequency is safe and cannot interfere with the operation being watched.",
+        "description": "Returns the long-running maintenance operations currently running on this server for one database, with their step-by-step progress. Reads a lock-free snapshot: no database is opened and no transaction is started, so polling at any frequency is safe and cannot interfere with the operation being watched. A caller who may not read every type of the database gets an empty stepName, done=0 and total=-1.",
         "operationId": "getOperationProgress",
         "parameters": [
           {
@@ -11990,7 +12294,7 @@
                 }
               }
             },
-            "description": "Precondition failed - the transport is not confidential. The token is returned in plaintext exactly once, so it is not written back over a cleartext connection to a non-loopback client when arcadedb.server.apiTokenRequireSecureTransport is enabled. Reconnect over HTTPS, or have a reverse proxy listed in arcadedb.server.apiTokenTrustedProxies terminate TLS in front of the server and report https through X-Forwarded-Proto or the RFC 7239 Forwarded header. On an HA cluster the leader applies the same check to the hop a follower forwarded the mint over",
+            "description": "Precondition failed - the transport is not confidential. The token is returned in plaintext exactly once, so it is not written back over a cleartext connection to a non-loopback client when arcadedb.server.apiTokenRequireSecureTransport is enabled (the default). Reconnect over HTTPS, or have a reverse proxy listed in arcadedb.server.apiTokenTrustedProxies terminate TLS in front of the server and report https through X-Forwarded-Proto or the RFC 7239 Forwarded header. On an HA cluster the leader applies the same check to the hop a follower forwarded the mint over",
             "headers": {
               "X-Request-Id": {
                 "$ref": "#/components/headers/RequestIdHeader"
@@ -12695,6 +12999,327 @@
           }
         },
         "summary": "Create or update group",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
+    "/api/v1/server/security/export": {
+      "get": {
+        "description": "Returns the users, groups and API tokens as one document for the import (root only). A database backup does not contain them. The document carries the password hashes, so it is a secret. On an HA cluster a follower checks the transport of the client connection, then forwards the request to the leader.",
+        "operationId": "exportSecurity",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecurityDocument"
+                }
+              }
+            },
+            "description": "The security document",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestIdHeader"
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestIdHeader"
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestIdHeader"
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden - root user required",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestIdHeader"
+              }
+            }
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Precondition failed - the transport is not confidential. The document carries the password hashes, so it is accepted and returned only over HTTPS, to a loopback client, or through a reverse proxy listed in arcadedb.server.apiTokenTrustedProxies that reports https. On an HA cluster the hop from a follower to the leader follows the same rule",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestIdHeader"
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestIdHeader"
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The server cannot make sure it has every committed security change, retry",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestIdHeader"
+              }
+            }
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "On an HA follower, the command is forwarded to the leader and the leader did not answer within 'arcadedb.ha.proxyReadTimeout' (or 'arcadedb.ha.proxyLongCommandTimeout' for a restore or an import). It may still be running on the leader: check there before retrying",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestIdHeader"
+              }
+            }
+          }
+        },
+        "summary": "Export users, groups and API tokens",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
+    "/api/v1/server/security/import": {
+      "post": {
+        "description": "Installs a document the export returned (root only). The document is checked first: when it cannot be imported, the answer is a 400 that names every problem and nothing changes. root is never removed. The sessions of removed users, and of users whose password changed, are closed. On an HA cluster a follower checks the transport of the client connection, then forwards the request to the leader.",
+        "operationId": "importSecurity",
+        "parameters": [
+          {
+            "description": "merge: an imported entry wins over the one with the same name, the others stay. replace: only the imported entries stay, plus root",
+            "in": "query",
+            "name": "mode",
+            "required": true,
+            "schema": {
+              "description": "Import mode",
+              "enum": [
+                "merge",
+                "replace"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Whether root is imported too. Defaults to false, which leaves root and its password as they are",
+            "in": "query",
+            "name": "includeRoot",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/RequestIdParam"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SecurityDocument"
+              }
+            }
+          },
+          "description": "The document the export returned",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecurityImportResponse"
+                }
+              }
+            },
+            "description": "Security imported",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestIdHeader"
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestIdHeader"
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestIdHeader"
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden - root user required",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestIdHeader"
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict - a node of the HA cluster has not proved it can read the change, for example during a rolling upgrade, and nothing was changed. exceptionArgs names the missing capability and the nodes. Send the import again once they are upgraded or reachable. Also: An identical request with the same 'X-Request-Id' is still executing. It was NOT executed again: retry it later with the same id, after 'Retry-After' seconds, to receive the result of the execution in progress. The body names RequestStillInFlightException.",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfterHeader"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestIdHeader"
+              }
+            }
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Precondition failed - the transport is not confidential. The document carries the password hashes, so it is accepted and returned only over HTTPS, to a loopback client, or through a reverse proxy listed in arcadedb.server.apiTokenTrustedProxies that reports https. On an HA cluster the hop from a follower to the leader follows the same rule",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestIdHeader"
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestIdHeader"
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecurityImportIncomplete"
+                }
+              }
+            },
+            "description": "The import did not complete. Run the same import again to complete it",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestIdHeader"
+              }
+            }
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "On an HA follower, the command is forwarded to the leader and the leader did not answer within 'arcadedb.ha.proxyReadTimeout' (or 'arcadedb.ha.proxyLongCommandTimeout' for a restore or an import). It may still be running on the leader: check there before retrying",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestIdHeader"
+              }
+            }
+          }
+        },
+        "summary": "Import users, groups and API tokens",
         "tags": [
           "Security"
         ]
@@ -17501,6 +18126,12 @@
             },
             "description": "Snappy-compressed protobuf ReadResponse",
             "headers": {
+              "X-ArcadeDB-Truncated": {
+                "description": "Sent with the value true when the resultSetLimit of the user's groups cut the response",
+                "schema": {
+                  "type": "string"
+                }
+              },
               "X-Request-Id": {
                 "$ref": "#/components/headers/RequestIdHeader"
               },
@@ -18688,7 +19319,7 @@
     },
     "/prometheus": {
       "get": {
-        "description": "Exposes the server's metrics in the Prometheus text exposition format, for a Prometheus scrape_config to poll.\n\nAuthentication can be turned off for this route with arcadedb.serverMetrics.prometheus.requireAuthentication=false, which is how most scrape setups run it.Requires PrometheusMetricsPlugin: absent unless the metrics plugin is enabled.",
+        "description": "Exposes the server's metrics in the Prometheus text exposition format, for a Prometheus scrape_config to poll.\n\nAuthentication can be turned off for this route with arcadedb.serverMetrics.prometheus.requireAuthentication=false, which is how most scrape setups run it.\n\nWith authentication on, a caller other than the server administrator gets the series of the databases and types it may access, and the series that name no database.Requires PrometheusMetricsPlugin: absent unless the metrics plugin is enabled.",
         "operationId": "scrapePrometheusMetrics",
         "responses": {
           "200": {

@@ -842,6 +842,24 @@ func (e GetServerInfoParamsMode) Valid() bool {
 	}
 }
 
+// Defines values for ImportSecurityParamsMode.
+const (
+	Merge   ImportSecurityParamsMode = "merge"
+	Replace ImportSecurityParamsMode = "replace"
+)
+
+// Valid indicates whether the value is a known member of the ImportSecurityParamsMode enum.
+func (e ImportSecurityParamsMode) Valid() bool {
+	switch e {
+	case Merge:
+		return true
+	case Replace:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for WriteTimeSeriesParamsPrecision.
 const (
 	Ms WriteTimeSeriesParamsPrecision = "ms"
@@ -2012,6 +2030,9 @@ type GrafanaQueryResponse struct {
 				} `json:"fields"`
 			} `json:"schema"`
 		} `json:"frames"`
+
+		// Truncated Present, and true, when the 'resultSetLimit' of the user's groups cut the answer
+		Truncated *bool `json:"truncated,omitempty"`
 	} `json:"results"`
 }
 
@@ -2591,6 +2612,12 @@ type PromQLDataResponse struct {
 
 	// Status Always 'success' on a 200. The error envelope carries 'error' here instead
 	Status PromQLDataResponseStatus `json:"status"`
+
+	// Truncated Present, and true, when the 'resultSetLimit' of the user's groups cut the answer
+	Truncated *bool `json:"truncated,omitempty"`
+
+	// Warnings Present when the answer was cut, and says why
+	Warnings *[]string `json:"warnings,omitempty"`
 }
 
 // PromQLDataResponseDataResult0 Entries when resultType is 'vector'
@@ -2647,6 +2674,12 @@ type PromQLLabelsResponse struct {
 
 	// Status Always 'success' on a 200. The error envelope carries 'error' here instead
 	Status PromQLLabelsResponseStatus `json:"status"`
+
+	// Truncated Present, and true, when the 'resultSetLimit' of the user's groups cut the answer
+	Truncated *bool `json:"truncated,omitempty"`
+
+	// Warnings Present when the answer was cut, and says why
+	Warnings *[]string `json:"warnings,omitempty"`
 }
 
 // PromQLLabelsResponseStatus Always 'success' on a 200. The error envelope carries 'error' here instead
@@ -2659,6 +2692,12 @@ type PromQLSeriesResponse struct {
 
 	// Status Always 'success' on a 200. The error envelope carries 'error' here instead
 	Status PromQLSeriesResponseStatus `json:"status"`
+
+	// Truncated Present, and true, when the 'resultSetLimit' of the user's groups cut the answer
+	Truncated *bool `json:"truncated,omitempty"`
+
+	// Warnings Present when the answer was cut, and says why
+	Warnings *[]string `json:"warnings,omitempty"`
 }
 
 // PromQLSeriesResponseStatus Always 'success' on a 200. The error envelope carries 'error' here instead
@@ -2813,6 +2852,121 @@ type SecurityAdminResult struct {
 	Result string `json:"result"`
 }
 
+// SecurityDocument The users, groups and API tokens of a server, as the export returns them and the import takes them. It carries the password hashes: keep it like a password.
+type SecurityDocument struct {
+	// ApiTokens The API token document as stored
+	ApiTokens struct {
+		// Tokens The tokens, by their hash. A plaintext token is refused by the import
+		Tokens []struct {
+			// CreatedAt Issue time as epoch milliseconds
+			CreatedAt *int `json:"createdAt,omitempty"`
+
+			// Database Database the token is scoped to. '*' means every database
+			Database string `json:"database"`
+
+			// Expired Whether this token's expiry has passed. Carried by the listing only. An expired token authenticates nobody, but it stays listed until the next token change retires it
+			Expired *bool `json:"expired,omitempty"`
+
+			// ExpiresAt Expiry as epoch milliseconds. 0 means the token does not expire
+			ExpiresAt *int `json:"expiresAt,omitempty"`
+
+			// Name Token name, unique among issued tokens
+			Name string `json:"name"`
+
+			// Permissions Permissions the token carries, in the same shape a group's 'types' map takes
+			Permissions map[string]any `json:"permissions"`
+
+			// TokenHash SHA-256 hex of the token. The handle DELETE names; the only one the server keeps
+			TokenHash string `json:"tokenHash"`
+
+			// TokenSuffix Last characters of the plaintext token, so an operator can tell two entries apart
+			TokenSuffix *string `json:"tokenSuffix,omitempty"`
+		} `json:"tokens"`
+
+		// Version Schema version of the API token document
+		Version *int `json:"version,omitempty"`
+	} `json:"apiTokens"`
+
+	// Groups The group document as stored
+	Groups struct {
+		// Databases Group definitions per database, keyed by database name. '*' is a legal key and covers every database
+		Databases map[string]struct {
+			// Groups The database's groups, keyed by group name
+			Groups *map[string]struct {
+				// Access Server-level rights the group grants. Empty when it grants none
+				Access *[]string `json:"access,omitempty"`
+
+				// ReadTimeout Maximum milliseconds a member's read may take. -1 for no limit
+				//
+				// Example: -1
+				ReadTimeout *int `json:"readTimeout,omitempty"`
+
+				// ResultSetLimit Maximum rows a member of this group may read in one result. -1 for no limit
+				//
+				// Example: -1
+				ResultSetLimit *int `json:"resultSetLimit,omitempty"`
+
+				// Types Per-type permissions, keyed by type name. '*' is a legal key and covers every type. An open map because the keys are the schema's own type names.
+				Types *map[string]any `json:"types,omitempty"`
+			} `json:"groups,omitempty"`
+		} `json:"databases"`
+
+		// Version Schema version of the group document
+		Version int `json:"version"`
+	} `json:"groups"`
+
+	// Users Every user, root included
+	Users []struct {
+		// Databases Database assignments, keyed by database name. '*' means every database
+		Databases *map[string][]string `json:"databases,omitempty"`
+
+		// Name User name
+		Name string `json:"name"`
+
+		// Password The password hash. A plaintext password is refused by the import
+		Password *string `json:"password,omitempty"`
+	} `json:"users"`
+
+	// Version Version of this document
+	Version int `json:"version"`
+}
+
+// SecurityImportIncomplete An import that did not complete. The three lists name the documents, each one of 'groups', 'users' and 'API tokens'. They are absent when the request was refused before the import started.
+type SecurityImportIncomplete struct {
+	// Applied The documents in force
+	Applied *[]string `json:"applied,omitempty"`
+
+	// Detail The lists below and the reason, as one sentence
+	Detail *string `json:"detail,omitempty"`
+
+	// Error What failed
+	Error string `json:"error"`
+
+	// Exception Class name of the server-side exception
+	Exception *string `json:"exception,omitempty"`
+
+	// NotApplied The documents that did not change
+	NotApplied *[]string `json:"notApplied,omitempty"`
+
+	// Unconfirmed The documents whose replication got no answer, or whose file could not be saved: they may be applied, or be applied later
+	Unconfirmed *[]string `json:"unconfirmed,omitempty"`
+}
+
+// SecurityImportResponse Result of a completed import
+type SecurityImportResponse struct {
+	// Result How many entries of the document were imported
+	Result struct {
+		// ApiTokens Imported API tokens. Expired ones are not imported
+		ApiTokens int `json:"apiTokens"`
+
+		// Groups Imported groups
+		Groups int `json:"groups"`
+
+		// Users Imported users. root is counted only when it was imported
+		Users int `json:"users"`
+	} `json:"result"`
+}
+
 // SecuritySeedRequest What the caller wants seeded, and what it already holds
 type SecuritySeedRequest struct {
 	// AdmittedPeerId The Raft id of the peer an admission request reports on, sent together with declaredHttpAddress when the admission declared that peer's HTTP port (issue #8689). Ignored on a catch-up.
@@ -2921,7 +3075,7 @@ type ServerInfo struct {
 	// ServerName This server's configured name
 	ServerName string `json:"serverName"`
 
-	// Settings Every server setting with its current and default value. Present with mode=default only. A setting marked hidden reports '*****' for both, and so does any setting whose key contains 'password'.
+	// Settings Every server setting with its current and default value. Present with mode=default only. A setting marked hidden reports '*****' for both, and so does any setting whose key contains 'password'. The value of arcadedb.server.defaultDatabases is '*****' for a caller other than the server administrator.
 	Settings *[]struct {
 		// Default Default value, masked the same way as 'value'
 		Default any `json:"default"`
@@ -3365,6 +3519,9 @@ type TimeSeriesAggregatedResponse struct {
 	// Count Number of buckets returned
 	Count int `json:"count"`
 
+	// Truncated Whether the 'resultSetLimit' of the user's groups cut the answer to its oldest buckets
+	Truncated *bool `json:"truncated,omitempty"`
+
 	// Type Time-series type name
 	Type string `json:"type"`
 }
@@ -3410,7 +3567,7 @@ type TimeSeriesQueryRequest struct {
 	// From Inclusive lower bound of the timestamp range. Unbounded when omitted.
 	From *int `json:"from,omitempty"`
 
-	// Limit Maximum rows to return for a raw (non-aggregated) query. Defaults to 20000. Ignored when 'aggregation' is present.
+	// Limit Maximum rows to return for a raw (non-aggregated) query. Defaults to 20000. Ignored when 'aggregation' is present. The 'resultSetLimit' of the user's groups applies when it is lower.
 	Limit *int `json:"limit,omitempty"`
 
 	// Tags Tag filter as name to value pairs. All pairs must match. A name that is no TAG column of the type is refused with 400 rather than ignored.
@@ -4063,6 +4220,21 @@ type CreateOrUpdateGroupParams struct {
 	XRequestId *RequestIdParam `json:"X-Request-Id,omitempty"`
 }
 
+// ImportSecurityParams defines parameters for ImportSecurity.
+type ImportSecurityParams struct {
+	// Mode merge: an imported entry wins over the one with the same name, the others stay. replace: only the imported entries stay, plus root
+	Mode ImportSecurityParamsMode `form:"mode" json:"mode"`
+
+	// IncludeRoot Whether root is imported too. Defaults to false, which leaves root and its password as they are
+	IncludeRoot *bool `form:"includeRoot,omitempty" json:"includeRoot,omitempty"`
+
+	// XRequestId Correlation id, echoed on the response and logged with the request. On this POST route it also makes a retry safe to send verbatim: a successful (2xx) response is kept for up to the milliseconds set by the 'arcadedb.ha.idempotencyCacheTtlMs' server setting, keyed by this id together with the method, path, database and body and bound to the authenticated user, and an identical retry is answered from it instead of executing again. The cache is also bounded by entry count and total size, so under pressure a completed response can be evicted before its TTL, and a retry then executes again. A failed request is not kept, so its retry executes afresh. While the first request is still executing, an identical retry waits briefly for it and then answers 409 with Retry-After rather than executing a second time. Not replayed: a request inside a client-managed transaction (it carries 'arcadedb- session-id'), a request asking for an NDJSON stream, and a response larger than the bytes set by the 'arcadedb.ha.idempotencyCacheMaxBodyBytes' server setting. A restore or import asked for as an SSE stream is replayed as a one-event stream carrying its 'completed' event. Use a new id for every distinct request.
+	XRequestId *RequestIdParam `json:"X-Request-Id,omitempty"`
+}
+
+// ImportSecurityParamsMode defines parameters for ImportSecurity.
+type ImportSecurityParamsMode string
+
 // GetSupportStatusParams defines parameters for GetSupportStatus.
 type GetSupportStatusParams struct {
 	// Refresh true to ask the portal again instead of using the answer cached for one minute
@@ -4396,6 +4568,9 @@ type CreateApiTokenJSONRequestBody = CreateApiTokenRequest
 
 // CreateOrUpdateGroupJSONRequestBody defines body for CreateOrUpdateGroup for application/json ContentType.
 type CreateOrUpdateGroupJSONRequestBody = SaveGroupRequest
+
+// ImportSecurityJSONRequestBody defines body for ImportSecurity for application/json ContentType.
+type ImportSecurityJSONRequestBody = SecurityDocument
 
 // DownloadSupportBundleJSONRequestBody defines body for DownloadSupportBundle for application/json ContentType.
 type DownloadSupportBundleJSONRequestBody = SupportBundleRequest
@@ -6380,7 +6555,7 @@ type ClientInterface interface {
 
 	// Logout Invalidate the current authentication session
 	//
-	// Invalidates the session token presented on the Authorization header. Answers 204 with no body.
+	// Invalidates the session token presented on the Authorization header. Answers 204 with no body. In a cluster, answers 503 with Retry-After when the server that issued the session did not confirm: the logout is not complete and is to be repeated with the same token.
 	//
 	// Corresponds with POST /api/v1/logout (the `Logout` operationId).
 	Logout(ctx context.Context, params *LogoutParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -6438,7 +6613,7 @@ type ClientInterface interface {
 
 	// GetOperationProgress List in-progress maintenance operations
 	//
-	// Returns the long-running maintenance operations currently running on this server for one database, with their step-by-step progress. Reads a lock-free snapshot: no database access and no transaction, so polling at any frequency is safe and cannot interfere with the operation being watched.
+	// Returns the long-running maintenance operations currently running on this server for one database, with their step-by-step progress. Reads a lock-free snapshot: no database is opened and no transaction is started, so polling at any frequency is safe and cannot interfere with the operation being watched. A caller who may not read every type of the database gets an empty stepName, done=0 and total=-1.
 	//
 	// Corresponds with GET /api/v1/progress/{database} (the `GetOperationProgress` operationId).
 	GetOperationProgress(ctx context.Context, database string, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -6597,6 +6772,31 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /api/v1/server/groups (the `CreateOrUpdateGroup` operationId).
 	CreateOrUpdateGroup(ctx context.Context, params *CreateOrUpdateGroupParams, body CreateOrUpdateGroupJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ExportSecurity Export users, groups and API tokens
+	//
+	// Returns the users, groups and API tokens as one document for the import (root only). A database backup does not contain them. The document carries the password hashes, so it is a secret. On an HA cluster a follower checks the transport of the client connection, then forwards the request to the leader.
+	//
+	// Corresponds with GET /api/v1/server/security/export (the `ExportSecurity` operationId).
+	ExportSecurity(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ImportSecurityWithBody Import users, groups and API tokens
+	//
+	// Installs a document the export returned (root only). The document is checked first: when it cannot be imported, the answer is a 400 that names every problem and nothing changes. root is never removed. The sessions of removed users, and of users whose password changed, are closed. On an HA cluster a follower checks the transport of the client connection, then forwards the request to the leader.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v1/server/security/import (the `ImportSecurity` operationId).
+	ImportSecurityWithBody(ctx context.Context, params *ImportSecurityParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ImportSecurity Import users, groups and API tokens
+	//
+	// Installs a document the export returned (root only). The document is checked first: when it cannot be imported, the answer is a 400 that names every problem and nothing changes. root is never removed. The sessions of removed users, and of users whose password changed, are closed. On an HA cluster a follower checks the transport of the client connection, then forwards the request to the leader.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/v1/server/security/import (the `ImportSecurity` operationId).
+	ImportSecurity(ctx context.Context, params *ImportSecurityParams, body ImportSecurityJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetSupportStatus Read the support registration of this server
 	//
@@ -7144,7 +7344,9 @@ type ClientInterface interface {
 	//
 	// Exposes the server's metrics in the Prometheus text exposition format, for a Prometheus scrape_config to poll.
 	//
-	// Authentication can be turned off for this route with arcadedb.serverMetrics.prometheus.requireAuthentication=false, which is how most scrape setups run it.Requires PrometheusMetricsPlugin: absent unless the metrics plugin is enabled.
+	// Authentication can be turned off for this route with arcadedb.serverMetrics.prometheus.requireAuthentication=false, which is how most scrape setups run it.
+	//
+	// With authentication on, a caller other than the server administrator gets the series of the databases and types it may access, and the series that name no database.Requires PrometheusMetricsPlugin: absent unless the metrics plugin is enabled.
 	//
 	// Corresponds with GET /prometheus (the `ScrapePrometheusMetrics` operationId).
 	ScrapePrometheusMetrics(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -8046,7 +8248,7 @@ func (c *Client) Login(ctx context.Context, params *LoginParams, reqEditors ...R
 
 // Logout Invalidate the current authentication session
 //
-// Invalidates the session token presented on the Authorization header. Answers 204 with no body.
+// Invalidates the session token presented on the Authorization header. Answers 204 with no body. In a cluster, answers 503 with Retry-After when the server that issued the session did not confirm: the logout is not complete and is to be repeated with the same token.
 //
 // Corresponds with POST /api/v1/logout (the `Logout` operationId).
 func (c *Client) Logout(ctx context.Context, params *LogoutParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -8164,7 +8366,7 @@ func (c *Client) UpdateMcpConfig(ctx context.Context, params *UpdateMcpConfigPar
 
 // GetOperationProgress List in-progress maintenance operations
 //
-// Returns the long-running maintenance operations currently running on this server for one database, with their step-by-step progress. Reads a lock-free snapshot: no database access and no transaction, so polling at any frequency is safe and cannot interfere with the operation being watched.
+// Returns the long-running maintenance operations currently running on this server for one database, with their step-by-step progress. Reads a lock-free snapshot: no database is opened and no transaction is started, so polling at any frequency is safe and cannot interfere with the operation being watched. A caller who may not read every type of the database gets an empty stepName, done=0 and total=-1.
 //
 // Corresponds with GET /api/v1/progress/{database} (the `GetOperationProgress` operationId).
 func (c *Client) GetOperationProgress(ctx context.Context, database string, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -8514,6 +8716,61 @@ func (c *Client) CreateOrUpdateGroupWithBody(ctx context.Context, params *Create
 // Corresponds with POST /api/v1/server/groups (the `CreateOrUpdateGroup` operationId).
 func (c *Client) CreateOrUpdateGroup(ctx context.Context, params *CreateOrUpdateGroupParams, body CreateOrUpdateGroupJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCreateOrUpdateGroupRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ExportSecurity Export users, groups and API tokens
+//
+// Returns the users, groups and API tokens as one document for the import (root only). A database backup does not contain them. The document carries the password hashes, so it is a secret. On an HA cluster a follower checks the transport of the client connection, then forwards the request to the leader.
+//
+// Corresponds with GET /api/v1/server/security/export (the `ExportSecurity` operationId).
+func (c *Client) ExportSecurity(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewExportSecurityRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ImportSecurityWithBody Import users, groups and API tokens
+//
+// Installs a document the export returned (root only). The document is checked first: when it cannot be imported, the answer is a 400 that names every problem and nothing changes. root is never removed. The sessions of removed users, and of users whose password changed, are closed. On an HA cluster a follower checks the transport of the client connection, then forwards the request to the leader.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v1/server/security/import (the `ImportSecurity` operationId).
+func (c *Client) ImportSecurityWithBody(ctx context.Context, params *ImportSecurityParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewImportSecurityRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ImportSecurity Import users, groups and API tokens
+//
+// Installs a document the export returned (root only). The document is checked first: when it cannot be imported, the answer is a 400 that names every problem and nothing changes. root is never removed. The sessions of removed users, and of users whose password changed, are closed. On an HA cluster a follower checks the transport of the client connection, then forwards the request to the leader.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/v1/server/security/import (the `ImportSecurity` operationId).
+func (c *Client) ImportSecurity(ctx context.Context, params *ImportSecurityParams, body ImportSecurityJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewImportSecurityRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -9690,7 +9947,9 @@ func (c *Client) VectorSearch(ctx context.Context, database string, params *Vect
 //
 // Exposes the server's metrics in the Prometheus text exposition format, for a Prometheus scrape_config to poll.
 //
-// Authentication can be turned off for this route with arcadedb.serverMetrics.prometheus.requireAuthentication=false, which is how most scrape setups run it.Requires PrometheusMetricsPlugin: absent unless the metrics plugin is enabled.
+// Authentication can be turned off for this route with arcadedb.serverMetrics.prometheus.requireAuthentication=false, which is how most scrape setups run it.
+//
+// With authentication on, a caller other than the server administrator gets the series of the databases and types it may access, and the series that name no database.Requires PrometheusMetricsPlugin: absent unless the metrics plugin is enabled.
 //
 // Corresponds with GET /prometheus (the `ScrapePrometheusMetrics` operationId).
 func (c *Client) ScrapePrometheusMetrics(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -12587,6 +12846,123 @@ func NewCreateOrUpdateGroupRequestWithBody(server string, params *CreateOrUpdate
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.XRequestId != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *params.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Request-Id", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewExportSecurityRequest constructs an http.Request for the ExportSecurity method
+func NewExportSecurityRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/server/security/export"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewImportSecurityRequest calls the generic ImportSecurity builder with application/json body
+func NewImportSecurityRequest(server string, params *ImportSecurityParams, body ImportSecurityJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewImportSecurityRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewImportSecurityRequestWithBody constructs an http.Request for the ImportSecurity method, with any body, and a specified content type
+func NewImportSecurityRequestWithBody(server string, params *ImportSecurityParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/server/security/import"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "mode", params.Mode, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.IncludeRoot != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "includeRoot", *params.IncludeRoot, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
@@ -15621,7 +15997,7 @@ type ClientWithResponsesInterface interface {
 
 	// LogoutWithResponse Invalidate the current authentication session
 	//
-	// Invalidates the session token presented on the Authorization header. Answers 204 with no body.
+	// Invalidates the session token presented on the Authorization header. Answers 204 with no body. In a cluster, answers 503 with Retry-After when the server that issued the session did not confirm: the logout is not complete and is to be repeated with the same token.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -15683,7 +16059,7 @@ type ClientWithResponsesInterface interface {
 
 	// GetOperationProgressWithResponse List in-progress maintenance operations
 	//
-	// Returns the long-running maintenance operations currently running on this server for one database, with their step-by-step progress. Reads a lock-free snapshot: no database access and no transaction, so polling at any frequency is safe and cannot interfere with the operation being watched.
+	// Returns the long-running maintenance operations currently running on this server for one database, with their step-by-step progress. Reads a lock-free snapshot: no database is opened and no transaction is started, so polling at any frequency is safe and cannot interfere with the operation being watched. A caller who may not read every type of the database gets an empty stepName, done=0 and total=-1.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -15866,6 +16242,33 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /api/v1/server/groups (the `CreateOrUpdateGroup` operationId).
 	CreateOrUpdateGroupWithResponse(ctx context.Context, params *CreateOrUpdateGroupParams, body CreateOrUpdateGroupJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateOrUpdateGroupResp, error)
+
+	// ExportSecurityWithResponse Export users, groups and API tokens
+	//
+	// Returns the users, groups and API tokens as one document for the import (root only). A database backup does not contain them. The document carries the password hashes, so it is a secret. On an HA cluster a follower checks the transport of the client connection, then forwards the request to the leader.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/server/security/export (the `ExportSecurity` operationId).
+	ExportSecurityWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ExportSecurityResp, error)
+
+	// ImportSecurityWithBodyWithResponse Import users, groups and API tokens
+	//
+	// Installs a document the export returned (root only). The document is checked first: when it cannot be imported, the answer is a 400 that names every problem and nothing changes. root is never removed. The sessions of removed users, and of users whose password changed, are closed. On an HA cluster a follower checks the transport of the client connection, then forwards the request to the leader.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/server/security/import (the `ImportSecurity` operationId).
+	ImportSecurityWithBodyWithResponse(ctx context.Context, params *ImportSecurityParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ImportSecurityResp, error)
+
+	// ImportSecurityWithResponse Import users, groups and API tokens
+	//
+	// Installs a document the export returned (root only). The document is checked first: when it cannot be imported, the answer is a 400 that names every problem and nothing changes. root is never removed. The sessions of removed users, and of users whose password changed, are closed. On an HA cluster a follower checks the transport of the client connection, then forwards the request to the leader.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/server/security/import (the `ImportSecurity` operationId).
+	ImportSecurityWithResponse(ctx context.Context, params *ImportSecurityParams, body ImportSecurityJSONRequestBody, reqEditors ...RequestEditorFn) (*ImportSecurityResp, error)
 
 	// GetSupportStatusWithResponse Read the support registration of this server
 	//
@@ -16453,7 +16856,9 @@ type ClientWithResponsesInterface interface {
 	//
 	// Exposes the server's metrics in the Prometheus text exposition format, for a Prometheus scrape_config to poll.
 	//
-	// Authentication can be turned off for this route with arcadedb.serverMetrics.prometheus.requireAuthentication=false, which is how most scrape setups run it.Requires PrometheusMetricsPlugin: absent unless the metrics plugin is enabled.
+	// Authentication can be turned off for this route with arcadedb.serverMetrics.prometheus.requireAuthentication=false, which is how most scrape setups run it.
+	//
+	// With authentication on, a caller other than the server administrator gets the series of the databases and types it may access, and the series that name no database.Requires PrometheusMetricsPlugin: absent unless the metrics plugin is enabled.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -20825,6 +21230,11 @@ type LogoutResp500Headers struct {
 	XRequestId *string
 }
 
+// LogoutResp503Headers the declared response headers of an HTTP 503 response for Logout
+type LogoutResp503Headers struct {
+	XRequestId *string
+}
+
 type LogoutResp struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -20834,6 +21244,8 @@ type LogoutResp struct {
 	JSON409 *ErrorResponse
 	// JSON500 the response for an HTTP 500 `application/json` response
 	JSON500 *ErrorResponse
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *ErrorResponse
 	// Headers204 the parsed response headers for an HTTP 204 response
 	Headers204 *LogoutResp204Headers
 	// Headers401 the parsed response headers for an HTTP 401 response
@@ -20842,6 +21254,8 @@ type LogoutResp struct {
 	Headers409 *LogoutResp409Headers
 	// Headers500 the parsed response headers for an HTTP 500 response
 	Headers500 *LogoutResp500Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *LogoutResp503Headers
 }
 
 // GetJSON401 returns the response for an HTTP 401 `application/json` response
@@ -20857,6 +21271,11 @@ func (r LogoutResp) GetJSON409() *ErrorResponse {
 // GetJSON500 returns the response for an HTTP 500 `application/json` response
 func (r LogoutResp) GetJSON500() *ErrorResponse {
 	return r.JSON500
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r LogoutResp) GetJSON503() *ErrorResponse {
+	return r.JSON503
 }
 
 // GetBody returns the raw response body bytes
@@ -23077,6 +23496,313 @@ func (r CreateOrUpdateGroupResp) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r CreateOrUpdateGroupResp) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// ExportSecurityResp200Headers the declared response headers of an HTTP 200 response for ExportSecurity
+type ExportSecurityResp200Headers struct {
+	XRequestId *string
+}
+
+// ExportSecurityResp400Headers the declared response headers of an HTTP 400 response for ExportSecurity
+type ExportSecurityResp400Headers struct {
+	XRequestId *string
+}
+
+// ExportSecurityResp401Headers the declared response headers of an HTTP 401 response for ExportSecurity
+type ExportSecurityResp401Headers struct {
+	XRequestId *string
+}
+
+// ExportSecurityResp403Headers the declared response headers of an HTTP 403 response for ExportSecurity
+type ExportSecurityResp403Headers struct {
+	XRequestId *string
+}
+
+// ExportSecurityResp412Headers the declared response headers of an HTTP 412 response for ExportSecurity
+type ExportSecurityResp412Headers struct {
+	XRequestId *string
+}
+
+// ExportSecurityResp500Headers the declared response headers of an HTTP 500 response for ExportSecurity
+type ExportSecurityResp500Headers struct {
+	XRequestId *string
+}
+
+// ExportSecurityResp503Headers the declared response headers of an HTTP 503 response for ExportSecurity
+type ExportSecurityResp503Headers struct {
+	XRequestId *string
+}
+
+// ExportSecurityResp504Headers the declared response headers of an HTTP 504 response for ExportSecurity
+type ExportSecurityResp504Headers struct {
+	XRequestId *string
+}
+
+type ExportSecurityResp struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SecurityDocument
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ErrorResponse
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *ErrorResponse
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ErrorResponse
+	// JSON412 the response for an HTTP 412 `application/json` response
+	JSON412 *ErrorResponse
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *ErrorResponse
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *ErrorResponse
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *ErrorResponse
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *ExportSecurityResp200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *ExportSecurityResp400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *ExportSecurityResp401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *ExportSecurityResp403Headers
+	// Headers412 the parsed response headers for an HTTP 412 response
+	Headers412 *ExportSecurityResp412Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *ExportSecurityResp500Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *ExportSecurityResp503Headers
+	// Headers504 the parsed response headers for an HTTP 504 response
+	Headers504 *ExportSecurityResp504Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ExportSecurityResp) GetJSON200() *SecurityDocument {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ExportSecurityResp) GetJSON400() *ErrorResponse {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ExportSecurityResp) GetJSON401() *ErrorResponse {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ExportSecurityResp) GetJSON403() *ErrorResponse {
+	return r.JSON403
+}
+
+// GetJSON412 returns the response for an HTTP 412 `application/json` response
+func (r ExportSecurityResp) GetJSON412() *ErrorResponse {
+	return r.JSON412
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r ExportSecurityResp) GetJSON500() *ErrorResponse {
+	return r.JSON500
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r ExportSecurityResp) GetJSON503() *ErrorResponse {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r ExportSecurityResp) GetJSON504() *ErrorResponse {
+	return r.JSON504
+}
+
+// GetBody returns the raw response body bytes
+func (r ExportSecurityResp) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ExportSecurityResp) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ExportSecurityResp) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ExportSecurityResp) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// ImportSecurityResp200Headers the declared response headers of an HTTP 200 response for ImportSecurity
+type ImportSecurityResp200Headers struct {
+	XRequestId *string
+}
+
+// ImportSecurityResp400Headers the declared response headers of an HTTP 400 response for ImportSecurity
+type ImportSecurityResp400Headers struct {
+	XRequestId *string
+}
+
+// ImportSecurityResp401Headers the declared response headers of an HTTP 401 response for ImportSecurity
+type ImportSecurityResp401Headers struct {
+	XRequestId *string
+}
+
+// ImportSecurityResp403Headers the declared response headers of an HTTP 403 response for ImportSecurity
+type ImportSecurityResp403Headers struct {
+	XRequestId *string
+}
+
+// ImportSecurityResp409Headers the declared response headers of an HTTP 409 response for ImportSecurity
+type ImportSecurityResp409Headers struct {
+	RetryAfter *string
+	XRequestId *string
+}
+
+// ImportSecurityResp412Headers the declared response headers of an HTTP 412 response for ImportSecurity
+type ImportSecurityResp412Headers struct {
+	XRequestId *string
+}
+
+// ImportSecurityResp500Headers the declared response headers of an HTTP 500 response for ImportSecurity
+type ImportSecurityResp500Headers struct {
+	XRequestId *string
+}
+
+// ImportSecurityResp503Headers the declared response headers of an HTTP 503 response for ImportSecurity
+type ImportSecurityResp503Headers struct {
+	XRequestId *string
+}
+
+// ImportSecurityResp504Headers the declared response headers of an HTTP 504 response for ImportSecurity
+type ImportSecurityResp504Headers struct {
+	XRequestId *string
+}
+
+type ImportSecurityResp struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SecurityImportResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ErrorResponse
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *ErrorResponse
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ErrorResponse
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *ErrorResponse
+	// JSON412 the response for an HTTP 412 `application/json` response
+	JSON412 *ErrorResponse
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *ErrorResponse
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *SecurityImportIncomplete
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *ErrorResponse
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *ImportSecurityResp200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *ImportSecurityResp400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *ImportSecurityResp401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *ImportSecurityResp403Headers
+	// Headers409 the parsed response headers for an HTTP 409 response
+	Headers409 *ImportSecurityResp409Headers
+	// Headers412 the parsed response headers for an HTTP 412 response
+	Headers412 *ImportSecurityResp412Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *ImportSecurityResp500Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *ImportSecurityResp503Headers
+	// Headers504 the parsed response headers for an HTTP 504 response
+	Headers504 *ImportSecurityResp504Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ImportSecurityResp) GetJSON200() *SecurityImportResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ImportSecurityResp) GetJSON400() *ErrorResponse {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ImportSecurityResp) GetJSON401() *ErrorResponse {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ImportSecurityResp) GetJSON403() *ErrorResponse {
+	return r.JSON403
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r ImportSecurityResp) GetJSON409() *ErrorResponse {
+	return r.JSON409
+}
+
+// GetJSON412 returns the response for an HTTP 412 `application/json` response
+func (r ImportSecurityResp) GetJSON412() *ErrorResponse {
+	return r.JSON412
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r ImportSecurityResp) GetJSON500() *ErrorResponse {
+	return r.JSON500
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r ImportSecurityResp) GetJSON503() *SecurityImportIncomplete {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r ImportSecurityResp) GetJSON504() *ErrorResponse {
+	return r.JSON504
+}
+
+// GetBody returns the raw response body bytes
+func (r ImportSecurityResp) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ImportSecurityResp) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ImportSecurityResp) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ImportSecurityResp) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -27562,6 +28288,7 @@ func (r PromQLSeriesResp) ContentType() string {
 
 // PrometheusRemoteReadResp200Headers the declared response headers of an HTTP 200 response for PrometheusRemoteRead
 type PrometheusRemoteReadResp200Headers struct {
+	XArcadeDBTruncated     *string
 	XRequestId             *string
 	ArcadedbSessionExpired *string
 	ArcadedbSessionId      *string
@@ -29393,7 +30120,7 @@ func (c *ClientWithResponses) LoginWithResponse(ctx context.Context, params *Log
 
 // LogoutWithResponse Invalidate the current authentication session
 //
-// Invalidates the session token presented on the Authorization header. Answers 204 with no body.
+// Invalidates the session token presented on the Authorization header. Answers 204 with no body. In a cluster, answers 503 with Retry-After when the server that issued the session did not confirm: the logout is not complete and is to be repeated with the same token.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -29491,7 +30218,7 @@ func (c *ClientWithResponses) UpdateMcpConfigWithResponse(ctx context.Context, p
 
 // GetOperationProgressWithResponse List in-progress maintenance operations
 //
-// Returns the long-running maintenance operations currently running on this server for one database, with their step-by-step progress. Reads a lock-free snapshot: no database access and no transaction, so polling at any frequency is safe and cannot interfere with the operation being watched.
+// Returns the long-running maintenance operations currently running on this server for one database, with their step-by-step progress. Reads a lock-free snapshot: no database is opened and no transaction is started, so polling at any frequency is safe and cannot interfere with the operation being watched. A caller who may not read every type of the database gets an empty stepName, done=0 and total=-1.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -29793,6 +30520,51 @@ func (c *ClientWithResponses) CreateOrUpdateGroupWithResponse(ctx context.Contex
 		return nil, err
 	}
 	return ParseCreateOrUpdateGroupResp(rsp)
+}
+
+// ExportSecurityWithResponse Export users, groups and API tokens
+//
+// Returns the users, groups and API tokens as one document for the import (root only). A database backup does not contain them. The document carries the password hashes, so it is a secret. On an HA cluster a follower checks the transport of the client connection, then forwards the request to the leader.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/server/security/export (the `ExportSecurity` operationId).
+func (c *ClientWithResponses) ExportSecurityWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ExportSecurityResp, error) {
+	rsp, err := c.ExportSecurity(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseExportSecurityResp(rsp)
+}
+
+// ImportSecurityWithBodyWithResponse Import users, groups and API tokens
+//
+// Installs a document the export returned (root only). The document is checked first: when it cannot be imported, the answer is a 400 that names every problem and nothing changes. root is never removed. The sessions of removed users, and of users whose password changed, are closed. On an HA cluster a follower checks the transport of the client connection, then forwards the request to the leader.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/server/security/import (the `ImportSecurity` operationId).
+func (c *ClientWithResponses) ImportSecurityWithBodyWithResponse(ctx context.Context, params *ImportSecurityParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ImportSecurityResp, error) {
+	rsp, err := c.ImportSecurityWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseImportSecurityResp(rsp)
+}
+
+// ImportSecurityWithResponse Import users, groups and API tokens
+//
+// Installs a document the export returned (root only). The document is checked first: when it cannot be imported, the answer is a 400 that names every problem and nothing changes. root is never removed. The sessions of removed users, and of users whose password changed, are closed. On an HA cluster a follower checks the transport of the client connection, then forwards the request to the leader.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/server/security/import (the `ImportSecurity` operationId).
+func (c *ClientWithResponses) ImportSecurityWithResponse(ctx context.Context, params *ImportSecurityParams, body ImportSecurityJSONRequestBody, reqEditors ...RequestEditorFn) (*ImportSecurityResp, error) {
+	rsp, err := c.ImportSecurity(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseImportSecurityResp(rsp)
 }
 
 // GetSupportStatusWithResponse Read the support registration of this server
@@ -30753,7 +31525,9 @@ func (c *ClientWithResponses) VectorSearchWithResponse(ctx context.Context, data
 //
 // Exposes the server's metrics in the Prometheus text exposition format, for a Prometheus scrape_config to poll.
 //
-// Authentication can be turned off for this route with arcadedb.serverMetrics.prometheus.requireAuthentication=false, which is how most scrape setups run it.Requires PrometheusMetricsPlugin: absent unless the metrics plugin is enabled.
+// Authentication can be turned off for this route with arcadedb.serverMetrics.prometheus.requireAuthentication=false, which is how most scrape setups run it.
+//
+// With authentication on, a caller other than the server administrator gets the series of the databases and types it may access, and the series that name no database.Requires PrometheusMetricsPlugin: absent unless the metrics plugin is enabled.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -35645,6 +36419,13 @@ func ParseLogoutResp(rsp *http.Response) (*LogoutResp, error) {
 		}
 		response.JSON500 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest ErrorResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
 	}
 
 	switch {
@@ -35695,6 +36476,16 @@ func ParseLogoutResp(rsp *http.Response) (*LogoutResp, error) {
 			headers.XRequestId = &value
 		}
 		response.Headers500 = &headers
+	case rsp.StatusCode == 503:
+		var headers LogoutResp503Headers
+		if values := rsp.Header.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestId = &value
+		}
+		response.Headers503 = &headers
 	}
 
 	return response, nil
@@ -38218,6 +39009,346 @@ func ParseCreateOrUpdateGroupResp(rsp *http.Response) (*CreateOrUpdateGroupResp,
 		response.Headers500 = &headers
 	case rsp.StatusCode == 504:
 		var headers CreateOrUpdateGroupResp504Headers
+		if values := rsp.Header.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestId = &value
+		}
+		response.Headers504 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseExportSecurityResp parses an HTTP response from a ExportSecurityWithResponse call
+func ParseExportSecurityResp(rsp *http.Response) (*ExportSecurityResp, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ExportSecurityResp{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SecurityDocument
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ErrorResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ErrorResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 412:
+		var dest ErrorResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON412 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest ErrorResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest ErrorResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers ExportSecurityResp200Headers
+		if values := rsp.Header.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestId = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers ExportSecurityResp400Headers
+		if values := rsp.Header.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestId = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers ExportSecurityResp401Headers
+		if values := rsp.Header.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestId = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers ExportSecurityResp403Headers
+		if values := rsp.Header.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestId = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 412:
+		var headers ExportSecurityResp412Headers
+		if values := rsp.Header.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestId = &value
+		}
+		response.Headers412 = &headers
+	case rsp.StatusCode == 500:
+		var headers ExportSecurityResp500Headers
+		if values := rsp.Header.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestId = &value
+		}
+		response.Headers500 = &headers
+	case rsp.StatusCode == 503:
+		var headers ExportSecurityResp503Headers
+		if values := rsp.Header.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestId = &value
+		}
+		response.Headers503 = &headers
+	case rsp.StatusCode == 504:
+		var headers ExportSecurityResp504Headers
+		if values := rsp.Header.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestId = &value
+		}
+		response.Headers504 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseImportSecurityResp parses an HTTP response from a ImportSecurityWithResponse call
+func ParseImportSecurityResp(rsp *http.Response) (*ImportSecurityResp, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ImportSecurityResp{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SecurityImportResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ErrorResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ErrorResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest ErrorResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 412:
+		var dest ErrorResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON412 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest SecurityImportIncomplete
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest ErrorResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers ImportSecurityResp200Headers
+		if values := rsp.Header.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestId = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers ImportSecurityResp400Headers
+		if values := rsp.Header.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestId = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers ImportSecurityResp401Headers
+		if values := rsp.Header.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestId = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers ImportSecurityResp403Headers
+		if values := rsp.Header.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestId = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 409:
+		var headers ImportSecurityResp409Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestId = &value
+		}
+		response.Headers409 = &headers
+	case rsp.StatusCode == 412:
+		var headers ImportSecurityResp412Headers
+		if values := rsp.Header.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestId = &value
+		}
+		response.Headers412 = &headers
+	case rsp.StatusCode == 500:
+		var headers ImportSecurityResp500Headers
+		if values := rsp.Header.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestId = &value
+		}
+		response.Headers500 = &headers
+	case rsp.StatusCode == 503:
+		var headers ImportSecurityResp503Headers
+		if values := rsp.Header.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestId = &value
+		}
+		response.Headers503 = &headers
+	case rsp.StatusCode == 504:
+		var headers ImportSecurityResp504Headers
 		if values := rsp.Header.Values("X-Request-Id"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
@@ -43265,6 +44396,13 @@ func ParsePrometheusRemoteReadResp(rsp *http.Response) (*PrometheusRemoteReadRes
 	switch {
 	case rsp.StatusCode == 200:
 		var headers PrometheusRemoteReadResp200Headers
+		if values := rsp.Header.Values("X-ArcadeDB-Truncated"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-ArcadeDB-Truncated", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XArcadeDBTruncated = &value
+		}
 		if values := rsp.Header.Values("X-Request-Id"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {

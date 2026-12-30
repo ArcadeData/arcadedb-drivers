@@ -9227,7 +9227,7 @@ func (x *CreateApiTokenRequest) GetPermissionsJson() string {
 	return ""
 }
 
-// THE ONLY MESSAGE IN THIS FILE THAT CARRIES SECRET MATERIAL.
+// CARRIES SECRET MATERIAL, as ExportSecurityResponse and ImportSecurityRequest do.
 //
 // 'token' is the plaintext token, returned exactly once - the server keeps only its SHA-256 and can
 // never produce it again. Two consequences the rest of the control plane does not have:
@@ -9293,6 +9293,232 @@ func (x *CreateApiTokenResponse) GetInfo() *ApiTokenInfo {
 	return nil
 }
 
+type ExportSecurityRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Credentials   *DatabaseCredentials   `protobuf:"bytes,1,opt,name=credentials,proto3" json:"credentials,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExportSecurityRequest) Reset() {
+	*x = ExportSecurityRequest{}
+	mi := &file_arcadedb_server_proto_msgTypes[121]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExportSecurityRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExportSecurityRequest) ProtoMessage() {}
+
+func (x *ExportSecurityRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_arcadedb_server_proto_msgTypes[121]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExportSecurityRequest.ProtoReflect.Descriptor instead.
+func (*ExportSecurityRequest) Descriptor() ([]byte, []int) {
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{121}
+}
+
+func (x *ExportSecurityRequest) GetCredentials() *DatabaseCredentials {
+	if x != nil {
+		return x.Credentials
+	}
+	return nil
+}
+
+// The answer of GET /server/security/export. The document carries password and token hashes: it is a secret.
+type ExportSecurityResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	DocumentJson  string                 `protobuf:"bytes,1,opt,name=document_json,json=documentJson,proto3" json:"document_json,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExportSecurityResponse) Reset() {
+	*x = ExportSecurityResponse{}
+	mi := &file_arcadedb_server_proto_msgTypes[122]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExportSecurityResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExportSecurityResponse) ProtoMessage() {}
+
+func (x *ExportSecurityResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_arcadedb_server_proto_msgTypes[122]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExportSecurityResponse.ProtoReflect.Descriptor instead.
+func (*ExportSecurityResponse) Descriptor() ([]byte, []int) {
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{122}
+}
+
+func (x *ExportSecurityResponse) GetDocumentJson() string {
+	if x != nil {
+		return x.DocumentJson
+	}
+	return ""
+}
+
+// A request of the admin service is limited to 1 MiB decoded: a larger one is refused with RESOURCE_EXHAUSTED, and such
+// a document is imported through POST /server/security/import, which is bound by arcadedb.server.httpBodyContentMaxSize.
+type ImportSecurityRequest struct {
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Credentials *DatabaseCredentials   `protobuf:"bytes,1,opt,name=credentials,proto3" json:"credentials,omitempty"`
+	// What ExportSecurity returned.
+	DocumentJson string `protobuf:"bytes,2,opt,name=document_json,json=documentJson,proto3" json:"document_json,omitempty"`
+	// "merge": an imported entry wins over the one with the same name, the others stay. "replace": only the imported
+	// entries stay, plus root. Required.
+	Mode string `protobuf:"bytes,3,opt,name=mode,proto3" json:"mode,omitempty"`
+	// Whether root is imported too, instead of being left as it is.
+	IncludeRoot   bool `protobuf:"varint,4,opt,name=include_root,json=includeRoot,proto3" json:"include_root,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ImportSecurityRequest) Reset() {
+	*x = ImportSecurityRequest{}
+	mi := &file_arcadedb_server_proto_msgTypes[123]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ImportSecurityRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ImportSecurityRequest) ProtoMessage() {}
+
+func (x *ImportSecurityRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_arcadedb_server_proto_msgTypes[123]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ImportSecurityRequest.ProtoReflect.Descriptor instead.
+func (*ImportSecurityRequest) Descriptor() ([]byte, []int) {
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{123}
+}
+
+func (x *ImportSecurityRequest) GetCredentials() *DatabaseCredentials {
+	if x != nil {
+		return x.Credentials
+	}
+	return nil
+}
+
+func (x *ImportSecurityRequest) GetDocumentJson() string {
+	if x != nil {
+		return x.DocumentJson
+	}
+	return ""
+}
+
+func (x *ImportSecurityRequest) GetMode() string {
+	if x != nil {
+		return x.Mode
+	}
+	return ""
+}
+
+func (x *ImportSecurityRequest) GetIncludeRoot() bool {
+	if x != nil {
+		return x.IncludeRoot
+	}
+	return false
+}
+
+// How many of each were imported. An import that did not reach its end is UNAVAILABLE, naming what was applied: the same
+// request completes it. When a node of the cluster has not proved it can read the first change, it is FAILED_PRECONDITION, as for
+// SaveGroup, and nothing was changed.
+type ImportSecurityResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Users         int32                  `protobuf:"varint,1,opt,name=users,proto3" json:"users,omitempty"`
+	Groups        int32                  `protobuf:"varint,2,opt,name=groups,proto3" json:"groups,omitempty"`
+	ApiTokens     int32                  `protobuf:"varint,3,opt,name=api_tokens,json=apiTokens,proto3" json:"api_tokens,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ImportSecurityResponse) Reset() {
+	*x = ImportSecurityResponse{}
+	mi := &file_arcadedb_server_proto_msgTypes[124]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ImportSecurityResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ImportSecurityResponse) ProtoMessage() {}
+
+func (x *ImportSecurityResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_arcadedb_server_proto_msgTypes[124]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ImportSecurityResponse.ProtoReflect.Descriptor instead.
+func (*ImportSecurityResponse) Descriptor() ([]byte, []int) {
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{124}
+}
+
+func (x *ImportSecurityResponse) GetUsers() int32 {
+	if x != nil {
+		return x.Users
+	}
+	return 0
+}
+
+func (x *ImportSecurityResponse) GetGroups() int32 {
+	if x != nil {
+		return x.Groups
+	}
+	return 0
+}
+
+func (x *ImportSecurityResponse) GetApiTokens() int32 {
+	if x != nil {
+		return x.ApiTokens
+	}
+	return 0
+}
+
 // Revokes a token by its HASH. The plaintext token is deliberately not accepted: it would then
 // appear in whatever logged the request, which is the exposure revoking it is meant to end.
 type DeleteApiTokenRequest struct {
@@ -9305,7 +9531,7 @@ type DeleteApiTokenRequest struct {
 
 func (x *DeleteApiTokenRequest) Reset() {
 	*x = DeleteApiTokenRequest{}
-	mi := &file_arcadedb_server_proto_msgTypes[121]
+	mi := &file_arcadedb_server_proto_msgTypes[125]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9317,7 +9543,7 @@ func (x *DeleteApiTokenRequest) String() string {
 func (*DeleteApiTokenRequest) ProtoMessage() {}
 
 func (x *DeleteApiTokenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[121]
+	mi := &file_arcadedb_server_proto_msgTypes[125]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9330,7 +9556,7 @@ func (x *DeleteApiTokenRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteApiTokenRequest.ProtoReflect.Descriptor instead.
 func (*DeleteApiTokenRequest) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{121}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{125}
 }
 
 func (x *DeleteApiTokenRequest) GetCredentials() *DatabaseCredentials {
@@ -9357,7 +9583,7 @@ type DeleteApiTokenResponse struct {
 
 func (x *DeleteApiTokenResponse) Reset() {
 	*x = DeleteApiTokenResponse{}
-	mi := &file_arcadedb_server_proto_msgTypes[122]
+	mi := &file_arcadedb_server_proto_msgTypes[126]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9369,7 +9595,7 @@ func (x *DeleteApiTokenResponse) String() string {
 func (*DeleteApiTokenResponse) ProtoMessage() {}
 
 func (x *DeleteApiTokenResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[122]
+	mi := &file_arcadedb_server_proto_msgTypes[126]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9382,7 +9608,7 @@ func (x *DeleteApiTokenResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteApiTokenResponse.ProtoReflect.Descriptor instead.
 func (*DeleteApiTokenResponse) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{122}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{126}
 }
 
 func (x *DeleteApiTokenResponse) GetSuccess() bool {
@@ -9408,7 +9634,7 @@ type GetBackupConfigRequest struct {
 
 func (x *GetBackupConfigRequest) Reset() {
 	*x = GetBackupConfigRequest{}
-	mi := &file_arcadedb_server_proto_msgTypes[123]
+	mi := &file_arcadedb_server_proto_msgTypes[127]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9420,7 +9646,7 @@ func (x *GetBackupConfigRequest) String() string {
 func (*GetBackupConfigRequest) ProtoMessage() {}
 
 func (x *GetBackupConfigRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[123]
+	mi := &file_arcadedb_server_proto_msgTypes[127]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9433,7 +9659,7 @@ func (x *GetBackupConfigRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBackupConfigRequest.ProtoReflect.Descriptor instead.
 func (*GetBackupConfigRequest) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{123}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{127}
 }
 
 func (x *GetBackupConfigRequest) GetCredentials() *DatabaseCredentials {
@@ -9459,7 +9685,7 @@ type GetBackupConfigResponse struct {
 
 func (x *GetBackupConfigResponse) Reset() {
 	*x = GetBackupConfigResponse{}
-	mi := &file_arcadedb_server_proto_msgTypes[124]
+	mi := &file_arcadedb_server_proto_msgTypes[128]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9471,7 +9697,7 @@ func (x *GetBackupConfigResponse) String() string {
 func (*GetBackupConfigResponse) ProtoMessage() {}
 
 func (x *GetBackupConfigResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[124]
+	mi := &file_arcadedb_server_proto_msgTypes[128]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9484,7 +9710,7 @@ func (x *GetBackupConfigResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBackupConfigResponse.ProtoReflect.Descriptor instead.
 func (*GetBackupConfigResponse) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{124}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{128}
 }
 
 func (x *GetBackupConfigResponse) GetEnabled() bool {
@@ -9519,7 +9745,7 @@ type SetBackupConfigRequest struct {
 
 func (x *SetBackupConfigRequest) Reset() {
 	*x = SetBackupConfigRequest{}
-	mi := &file_arcadedb_server_proto_msgTypes[125]
+	mi := &file_arcadedb_server_proto_msgTypes[129]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9531,7 +9757,7 @@ func (x *SetBackupConfigRequest) String() string {
 func (*SetBackupConfigRequest) ProtoMessage() {}
 
 func (x *SetBackupConfigRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[125]
+	mi := &file_arcadedb_server_proto_msgTypes[129]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9544,7 +9770,7 @@ func (x *SetBackupConfigRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetBackupConfigRequest.ProtoReflect.Descriptor instead.
 func (*SetBackupConfigRequest) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{125}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{129}
 }
 
 func (x *SetBackupConfigRequest) GetCredentials() *DatabaseCredentials {
@@ -9569,7 +9795,7 @@ type SetBackupConfigResponse struct {
 
 func (x *SetBackupConfigResponse) Reset() {
 	*x = SetBackupConfigResponse{}
-	mi := &file_arcadedb_server_proto_msgTypes[126]
+	mi := &file_arcadedb_server_proto_msgTypes[130]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9581,7 +9807,7 @@ func (x *SetBackupConfigResponse) String() string {
 func (*SetBackupConfigResponse) ProtoMessage() {}
 
 func (x *SetBackupConfigResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[126]
+	mi := &file_arcadedb_server_proto_msgTypes[130]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9594,7 +9820,7 @@ func (x *SetBackupConfigResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetBackupConfigResponse.ProtoReflect.Descriptor instead.
 func (*SetBackupConfigResponse) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{126}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{130}
 }
 
 type BackupInfo struct {
@@ -9610,7 +9836,7 @@ type BackupInfo struct {
 
 func (x *BackupInfo) Reset() {
 	*x = BackupInfo{}
-	mi := &file_arcadedb_server_proto_msgTypes[127]
+	mi := &file_arcadedb_server_proto_msgTypes[131]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9622,7 +9848,7 @@ func (x *BackupInfo) String() string {
 func (*BackupInfo) ProtoMessage() {}
 
 func (x *BackupInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[127]
+	mi := &file_arcadedb_server_proto_msgTypes[131]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9635,7 +9861,7 @@ func (x *BackupInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BackupInfo.ProtoReflect.Descriptor instead.
 func (*BackupInfo) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{127}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{131}
 }
 
 func (x *BackupInfo) GetFileName() string {
@@ -9676,7 +9902,7 @@ type ListBackupsRequest struct {
 
 func (x *ListBackupsRequest) Reset() {
 	*x = ListBackupsRequest{}
-	mi := &file_arcadedb_server_proto_msgTypes[128]
+	mi := &file_arcadedb_server_proto_msgTypes[132]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9688,7 +9914,7 @@ func (x *ListBackupsRequest) String() string {
 func (*ListBackupsRequest) ProtoMessage() {}
 
 func (x *ListBackupsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[128]
+	mi := &file_arcadedb_server_proto_msgTypes[132]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9701,7 +9927,7 @@ func (x *ListBackupsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBackupsRequest.ProtoReflect.Descriptor instead.
 func (*ListBackupsRequest) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{128}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{132}
 }
 
 func (x *ListBackupsRequest) GetCredentials() *DatabaseCredentials {
@@ -9731,7 +9957,7 @@ type ListBackupsResponse struct {
 
 func (x *ListBackupsResponse) Reset() {
 	*x = ListBackupsResponse{}
-	mi := &file_arcadedb_server_proto_msgTypes[129]
+	mi := &file_arcadedb_server_proto_msgTypes[133]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9743,7 +9969,7 @@ func (x *ListBackupsResponse) String() string {
 func (*ListBackupsResponse) ProtoMessage() {}
 
 func (x *ListBackupsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[129]
+	mi := &file_arcadedb_server_proto_msgTypes[133]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9756,7 +9982,7 @@ func (x *ListBackupsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBackupsResponse.ProtoReflect.Descriptor instead.
 func (*ListBackupsResponse) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{129}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{133}
 }
 
 func (x *ListBackupsResponse) GetDatabase() string {
@@ -9797,7 +10023,7 @@ type TriggerBackupRequest struct {
 
 func (x *TriggerBackupRequest) Reset() {
 	*x = TriggerBackupRequest{}
-	mi := &file_arcadedb_server_proto_msgTypes[130]
+	mi := &file_arcadedb_server_proto_msgTypes[134]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9809,7 +10035,7 @@ func (x *TriggerBackupRequest) String() string {
 func (*TriggerBackupRequest) ProtoMessage() {}
 
 func (x *TriggerBackupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[130]
+	mi := &file_arcadedb_server_proto_msgTypes[134]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9822,7 +10048,7 @@ func (x *TriggerBackupRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TriggerBackupRequest.ProtoReflect.Descriptor instead.
 func (*TriggerBackupRequest) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{130}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{134}
 }
 
 func (x *TriggerBackupRequest) GetCredentials() *DatabaseCredentials {
@@ -9849,7 +10075,7 @@ type TriggerBackupResponse struct {
 
 func (x *TriggerBackupResponse) Reset() {
 	*x = TriggerBackupResponse{}
-	mi := &file_arcadedb_server_proto_msgTypes[131]
+	mi := &file_arcadedb_server_proto_msgTypes[135]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9861,7 +10087,7 @@ func (x *TriggerBackupResponse) String() string {
 func (*TriggerBackupResponse) ProtoMessage() {}
 
 func (x *TriggerBackupResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[131]
+	mi := &file_arcadedb_server_proto_msgTypes[135]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9874,7 +10100,7 @@ func (x *TriggerBackupResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TriggerBackupResponse.ProtoReflect.Descriptor instead.
 func (*TriggerBackupResponse) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{131}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{135}
 }
 
 func (x *TriggerBackupResponse) GetBackupFile() string {
@@ -9897,7 +10123,7 @@ type DeleteBackupRequest struct {
 
 func (x *DeleteBackupRequest) Reset() {
 	*x = DeleteBackupRequest{}
-	mi := &file_arcadedb_server_proto_msgTypes[132]
+	mi := &file_arcadedb_server_proto_msgTypes[136]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9909,7 +10135,7 @@ func (x *DeleteBackupRequest) String() string {
 func (*DeleteBackupRequest) ProtoMessage() {}
 
 func (x *DeleteBackupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[132]
+	mi := &file_arcadedb_server_proto_msgTypes[136]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9922,7 +10148,7 @@ func (x *DeleteBackupRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteBackupRequest.ProtoReflect.Descriptor instead.
 func (*DeleteBackupRequest) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{132}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{136}
 }
 
 func (x *DeleteBackupRequest) GetCredentials() *DatabaseCredentials {
@@ -9954,7 +10180,7 @@ type DeleteBackupResponse struct {
 
 func (x *DeleteBackupResponse) Reset() {
 	*x = DeleteBackupResponse{}
-	mi := &file_arcadedb_server_proto_msgTypes[133]
+	mi := &file_arcadedb_server_proto_msgTypes[137]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9966,7 +10192,7 @@ func (x *DeleteBackupResponse) String() string {
 func (*DeleteBackupResponse) ProtoMessage() {}
 
 func (x *DeleteBackupResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[133]
+	mi := &file_arcadedb_server_proto_msgTypes[137]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9979,7 +10205,7 @@ func (x *DeleteBackupResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteBackupResponse.ProtoReflect.Descriptor instead.
 func (*DeleteBackupResponse) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{133}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{137}
 }
 
 type ProfilerStartRequest struct {
@@ -9996,7 +10222,7 @@ type ProfilerStartRequest struct {
 
 func (x *ProfilerStartRequest) Reset() {
 	*x = ProfilerStartRequest{}
-	mi := &file_arcadedb_server_proto_msgTypes[134]
+	mi := &file_arcadedb_server_proto_msgTypes[138]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10008,7 +10234,7 @@ func (x *ProfilerStartRequest) String() string {
 func (*ProfilerStartRequest) ProtoMessage() {}
 
 func (x *ProfilerStartRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[134]
+	mi := &file_arcadedb_server_proto_msgTypes[138]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10021,7 +10247,7 @@ func (x *ProfilerStartRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProfilerStartRequest.ProtoReflect.Descriptor instead.
 func (*ProfilerStartRequest) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{134}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{138}
 }
 
 func (x *ProfilerStartRequest) GetCredentials() *DatabaseCredentials {
@@ -10047,7 +10273,7 @@ type ProfilerStopRequest struct {
 
 func (x *ProfilerStopRequest) Reset() {
 	*x = ProfilerStopRequest{}
-	mi := &file_arcadedb_server_proto_msgTypes[135]
+	mi := &file_arcadedb_server_proto_msgTypes[139]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10059,7 +10285,7 @@ func (x *ProfilerStopRequest) String() string {
 func (*ProfilerStopRequest) ProtoMessage() {}
 
 func (x *ProfilerStopRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[135]
+	mi := &file_arcadedb_server_proto_msgTypes[139]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10072,7 +10298,7 @@ func (x *ProfilerStopRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProfilerStopRequest.ProtoReflect.Descriptor instead.
 func (*ProfilerStopRequest) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{135}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{139}
 }
 
 func (x *ProfilerStopRequest) GetCredentials() *DatabaseCredentials {
@@ -10091,7 +10317,7 @@ type ProfilerResetRequest struct {
 
 func (x *ProfilerResetRequest) Reset() {
 	*x = ProfilerResetRequest{}
-	mi := &file_arcadedb_server_proto_msgTypes[136]
+	mi := &file_arcadedb_server_proto_msgTypes[140]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10103,7 +10329,7 @@ func (x *ProfilerResetRequest) String() string {
 func (*ProfilerResetRequest) ProtoMessage() {}
 
 func (x *ProfilerResetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[136]
+	mi := &file_arcadedb_server_proto_msgTypes[140]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10116,7 +10342,7 @@ func (x *ProfilerResetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProfilerResetRequest.ProtoReflect.Descriptor instead.
 func (*ProfilerResetRequest) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{136}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{140}
 }
 
 func (x *ProfilerResetRequest) GetCredentials() *DatabaseCredentials {
@@ -10135,7 +10361,7 @@ type ProfilerResultsRequest struct {
 
 func (x *ProfilerResultsRequest) Reset() {
 	*x = ProfilerResultsRequest{}
-	mi := &file_arcadedb_server_proto_msgTypes[137]
+	mi := &file_arcadedb_server_proto_msgTypes[141]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10147,7 +10373,7 @@ func (x *ProfilerResultsRequest) String() string {
 func (*ProfilerResultsRequest) ProtoMessage() {}
 
 func (x *ProfilerResultsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[137]
+	mi := &file_arcadedb_server_proto_msgTypes[141]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10160,7 +10386,7 @@ func (x *ProfilerResultsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProfilerResultsRequest.ProtoReflect.Descriptor instead.
 func (*ProfilerResultsRequest) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{137}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{141}
 }
 
 func (x *ProfilerResultsRequest) GetCredentials() *DatabaseCredentials {
@@ -10179,7 +10405,7 @@ type ProfilerListRequest struct {
 
 func (x *ProfilerListRequest) Reset() {
 	*x = ProfilerListRequest{}
-	mi := &file_arcadedb_server_proto_msgTypes[138]
+	mi := &file_arcadedb_server_proto_msgTypes[142]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10191,7 +10417,7 @@ func (x *ProfilerListRequest) String() string {
 func (*ProfilerListRequest) ProtoMessage() {}
 
 func (x *ProfilerListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[138]
+	mi := &file_arcadedb_server_proto_msgTypes[142]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10204,7 +10430,7 @@ func (x *ProfilerListRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProfilerListRequest.ProtoReflect.Descriptor instead.
 func (*ProfilerListRequest) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{138}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{142}
 }
 
 func (x *ProfilerListRequest) GetCredentials() *DatabaseCredentials {
@@ -10224,7 +10450,7 @@ type ProfilerLoadRequest struct {
 
 func (x *ProfilerLoadRequest) Reset() {
 	*x = ProfilerLoadRequest{}
-	mi := &file_arcadedb_server_proto_msgTypes[139]
+	mi := &file_arcadedb_server_proto_msgTypes[143]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10236,7 +10462,7 @@ func (x *ProfilerLoadRequest) String() string {
 func (*ProfilerLoadRequest) ProtoMessage() {}
 
 func (x *ProfilerLoadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[139]
+	mi := &file_arcadedb_server_proto_msgTypes[143]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10249,7 +10475,7 @@ func (x *ProfilerLoadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProfilerLoadRequest.ProtoReflect.Descriptor instead.
 func (*ProfilerLoadRequest) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{139}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{143}
 }
 
 func (x *ProfilerLoadRequest) GetCredentials() *DatabaseCredentials {
@@ -10279,7 +10505,7 @@ type ProfilerStateResponse struct {
 
 func (x *ProfilerStateResponse) Reset() {
 	*x = ProfilerStateResponse{}
-	mi := &file_arcadedb_server_proto_msgTypes[140]
+	mi := &file_arcadedb_server_proto_msgTypes[144]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10291,7 +10517,7 @@ func (x *ProfilerStateResponse) String() string {
 func (*ProfilerStateResponse) ProtoMessage() {}
 
 func (x *ProfilerStateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[140]
+	mi := &file_arcadedb_server_proto_msgTypes[144]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10304,7 +10530,7 @@ func (x *ProfilerStateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProfilerStateResponse.ProtoReflect.Descriptor instead.
 func (*ProfilerStateResponse) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{140}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{144}
 }
 
 func (x *ProfilerStateResponse) GetRecording() bool {
@@ -10332,7 +10558,7 @@ type ProfilerDocumentResponse struct {
 
 func (x *ProfilerDocumentResponse) Reset() {
 	*x = ProfilerDocumentResponse{}
-	mi := &file_arcadedb_server_proto_msgTypes[141]
+	mi := &file_arcadedb_server_proto_msgTypes[145]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10344,7 +10570,7 @@ func (x *ProfilerDocumentResponse) String() string {
 func (*ProfilerDocumentResponse) ProtoMessage() {}
 
 func (x *ProfilerDocumentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[141]
+	mi := &file_arcadedb_server_proto_msgTypes[145]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10357,7 +10583,7 @@ func (x *ProfilerDocumentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProfilerDocumentResponse.ProtoReflect.Descriptor instead.
 func (*ProfilerDocumentResponse) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{141}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{145}
 }
 
 func (x *ProfilerDocumentResponse) GetResultsJson() string {
@@ -10379,7 +10605,7 @@ type ProfilerRunInfo struct {
 
 func (x *ProfilerRunInfo) Reset() {
 	*x = ProfilerRunInfo{}
-	mi := &file_arcadedb_server_proto_msgTypes[142]
+	mi := &file_arcadedb_server_proto_msgTypes[146]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10391,7 +10617,7 @@ func (x *ProfilerRunInfo) String() string {
 func (*ProfilerRunInfo) ProtoMessage() {}
 
 func (x *ProfilerRunInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[142]
+	mi := &file_arcadedb_server_proto_msgTypes[146]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10404,7 +10630,7 @@ func (x *ProfilerRunInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProfilerRunInfo.ProtoReflect.Descriptor instead.
 func (*ProfilerRunInfo) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{142}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{146}
 }
 
 func (x *ProfilerRunInfo) GetFileName() string {
@@ -10438,7 +10664,7 @@ type ProfilerListResponse struct {
 
 func (x *ProfilerListResponse) Reset() {
 	*x = ProfilerListResponse{}
-	mi := &file_arcadedb_server_proto_msgTypes[143]
+	mi := &file_arcadedb_server_proto_msgTypes[147]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10450,7 +10676,7 @@ func (x *ProfilerListResponse) String() string {
 func (*ProfilerListResponse) ProtoMessage() {}
 
 func (x *ProfilerListResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[143]
+	mi := &file_arcadedb_server_proto_msgTypes[147]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10463,7 +10689,7 @@ func (x *ProfilerListResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProfilerListResponse.ProtoReflect.Descriptor instead.
 func (*ProfilerListResponse) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{143}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{147}
 }
 
 func (x *ProfilerListResponse) GetRuns() []*ProfilerRunInfo {
@@ -10493,7 +10719,7 @@ type RestoreBackupRequest struct {
 
 func (x *RestoreBackupRequest) Reset() {
 	*x = RestoreBackupRequest{}
-	mi := &file_arcadedb_server_proto_msgTypes[144]
+	mi := &file_arcadedb_server_proto_msgTypes[148]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10505,7 +10731,7 @@ func (x *RestoreBackupRequest) String() string {
 func (*RestoreBackupRequest) ProtoMessage() {}
 
 func (x *RestoreBackupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[144]
+	mi := &file_arcadedb_server_proto_msgTypes[148]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10518,7 +10744,7 @@ func (x *RestoreBackupRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestoreBackupRequest.ProtoReflect.Descriptor instead.
 func (*RestoreBackupRequest) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{144}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{148}
 }
 
 func (x *RestoreBackupRequest) GetCredentials() *DatabaseCredentials {
@@ -10571,7 +10797,7 @@ type RestoreDatabaseRequest struct {
 
 func (x *RestoreDatabaseRequest) Reset() {
 	*x = RestoreDatabaseRequest{}
-	mi := &file_arcadedb_server_proto_msgTypes[145]
+	mi := &file_arcadedb_server_proto_msgTypes[149]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10583,7 +10809,7 @@ func (x *RestoreDatabaseRequest) String() string {
 func (*RestoreDatabaseRequest) ProtoMessage() {}
 
 func (x *RestoreDatabaseRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[145]
+	mi := &file_arcadedb_server_proto_msgTypes[149]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10596,7 +10822,7 @@ func (x *RestoreDatabaseRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestoreDatabaseRequest.ProtoReflect.Descriptor instead.
 func (*RestoreDatabaseRequest) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{145}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{149}
 }
 
 func (x *RestoreDatabaseRequest) GetCredentials() *DatabaseCredentials {
@@ -10633,7 +10859,7 @@ type ImportDatabaseRequest struct {
 
 func (x *ImportDatabaseRequest) Reset() {
 	*x = ImportDatabaseRequest{}
-	mi := &file_arcadedb_server_proto_msgTypes[146]
+	mi := &file_arcadedb_server_proto_msgTypes[150]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10645,7 +10871,7 @@ func (x *ImportDatabaseRequest) String() string {
 func (*ImportDatabaseRequest) ProtoMessage() {}
 
 func (x *ImportDatabaseRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[146]
+	mi := &file_arcadedb_server_proto_msgTypes[150]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10658,7 +10884,7 @@ func (x *ImportDatabaseRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ImportDatabaseRequest.ProtoReflect.Descriptor instead.
 func (*ImportDatabaseRequest) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{146}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{150}
 }
 
 func (x *ImportDatabaseRequest) GetCredentials() *DatabaseCredentials {
@@ -10694,7 +10920,7 @@ type RestoreProgress struct {
 
 func (x *RestoreProgress) Reset() {
 	*x = RestoreProgress{}
-	mi := &file_arcadedb_server_proto_msgTypes[147]
+	mi := &file_arcadedb_server_proto_msgTypes[151]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10706,7 +10932,7 @@ func (x *RestoreProgress) String() string {
 func (*RestoreProgress) ProtoMessage() {}
 
 func (x *RestoreProgress) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[147]
+	mi := &file_arcadedb_server_proto_msgTypes[151]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10719,7 +10945,7 @@ func (x *RestoreProgress) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestoreProgress.ProtoReflect.Descriptor instead.
 func (*RestoreProgress) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{147}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{151}
 }
 
 func (x *RestoreProgress) GetCompleted() bool {
@@ -10756,7 +10982,7 @@ type ImportProgress struct {
 
 func (x *ImportProgress) Reset() {
 	*x = ImportProgress{}
-	mi := &file_arcadedb_server_proto_msgTypes[148]
+	mi := &file_arcadedb_server_proto_msgTypes[152]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10768,7 +10994,7 @@ func (x *ImportProgress) String() string {
 func (*ImportProgress) ProtoMessage() {}
 
 func (x *ImportProgress) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[148]
+	mi := &file_arcadedb_server_proto_msgTypes[152]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10781,7 +11007,7 @@ func (x *ImportProgress) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ImportProgress.ProtoReflect.Descriptor instead.
 func (*ImportProgress) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{148}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{152}
 }
 
 func (x *ImportProgress) GetCompleted() bool {
@@ -10837,7 +11063,7 @@ type GetServerEventsRequest struct {
 
 func (x *GetServerEventsRequest) Reset() {
 	*x = GetServerEventsRequest{}
-	mi := &file_arcadedb_server_proto_msgTypes[149]
+	mi := &file_arcadedb_server_proto_msgTypes[153]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10849,7 +11075,7 @@ func (x *GetServerEventsRequest) String() string {
 func (*GetServerEventsRequest) ProtoMessage() {}
 
 func (x *GetServerEventsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[149]
+	mi := &file_arcadedb_server_proto_msgTypes[153]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10862,7 +11088,7 @@ func (x *GetServerEventsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetServerEventsRequest.ProtoReflect.Descriptor instead.
 func (*GetServerEventsRequest) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{149}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{153}
 }
 
 func (x *GetServerEventsRequest) GetCredentials() *DatabaseCredentials {
@@ -10890,7 +11116,7 @@ type GetServerEventsResponse struct {
 
 func (x *GetServerEventsResponse) Reset() {
 	*x = GetServerEventsResponse{}
-	mi := &file_arcadedb_server_proto_msgTypes[150]
+	mi := &file_arcadedb_server_proto_msgTypes[154]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10902,7 +11128,7 @@ func (x *GetServerEventsResponse) String() string {
 func (*GetServerEventsResponse) ProtoMessage() {}
 
 func (x *GetServerEventsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[150]
+	mi := &file_arcadedb_server_proto_msgTypes[154]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10915,7 +11141,7 @@ func (x *GetServerEventsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetServerEventsResponse.ProtoReflect.Descriptor instead.
 func (*GetServerEventsResponse) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{150}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{154}
 }
 
 func (x *GetServerEventsResponse) GetEventsJson() string {
@@ -10943,7 +11169,7 @@ type ShutdownRequest struct {
 
 func (x *ShutdownRequest) Reset() {
 	*x = ShutdownRequest{}
-	mi := &file_arcadedb_server_proto_msgTypes[151]
+	mi := &file_arcadedb_server_proto_msgTypes[155]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10955,7 +11181,7 @@ func (x *ShutdownRequest) String() string {
 func (*ShutdownRequest) ProtoMessage() {}
 
 func (x *ShutdownRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[151]
+	mi := &file_arcadedb_server_proto_msgTypes[155]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10968,7 +11194,7 @@ func (x *ShutdownRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShutdownRequest.ProtoReflect.Descriptor instead.
 func (*ShutdownRequest) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{151}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{155}
 }
 
 func (x *ShutdownRequest) GetCredentials() *DatabaseCredentials {
@@ -10993,7 +11219,7 @@ type ShutdownResponse struct {
 
 func (x *ShutdownResponse) Reset() {
 	*x = ShutdownResponse{}
-	mi := &file_arcadedb_server_proto_msgTypes[152]
+	mi := &file_arcadedb_server_proto_msgTypes[156]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11005,7 +11231,7 @@ func (x *ShutdownResponse) String() string {
 func (*ShutdownResponse) ProtoMessage() {}
 
 func (x *ShutdownResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[152]
+	mi := &file_arcadedb_server_proto_msgTypes[156]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11018,7 +11244,7 @@ func (x *ShutdownResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShutdownResponse.ProtoReflect.Descriptor instead.
 func (*ShutdownResponse) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{152}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{156}
 }
 
 type DisconnectClusterRequest struct {
@@ -11030,7 +11256,7 @@ type DisconnectClusterRequest struct {
 
 func (x *DisconnectClusterRequest) Reset() {
 	*x = DisconnectClusterRequest{}
-	mi := &file_arcadedb_server_proto_msgTypes[153]
+	mi := &file_arcadedb_server_proto_msgTypes[157]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11042,7 +11268,7 @@ func (x *DisconnectClusterRequest) String() string {
 func (*DisconnectClusterRequest) ProtoMessage() {}
 
 func (x *DisconnectClusterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[153]
+	mi := &file_arcadedb_server_proto_msgTypes[157]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11055,7 +11281,7 @@ func (x *DisconnectClusterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DisconnectClusterRequest.ProtoReflect.Descriptor instead.
 func (*DisconnectClusterRequest) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{153}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{157}
 }
 
 func (x *DisconnectClusterRequest) GetCredentials() *DatabaseCredentials {
@@ -11073,7 +11299,7 @@ type DisconnectClusterResponse struct {
 
 func (x *DisconnectClusterResponse) Reset() {
 	*x = DisconnectClusterResponse{}
-	mi := &file_arcadedb_server_proto_msgTypes[154]
+	mi := &file_arcadedb_server_proto_msgTypes[158]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11085,7 +11311,7 @@ func (x *DisconnectClusterResponse) String() string {
 func (*DisconnectClusterResponse) ProtoMessage() {}
 
 func (x *DisconnectClusterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[154]
+	mi := &file_arcadedb_server_proto_msgTypes[158]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11098,7 +11324,7 @@ func (x *DisconnectClusterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DisconnectClusterResponse.ProtoReflect.Descriptor instead.
 func (*DisconnectClusterResponse) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{154}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{158}
 }
 
 type ConnectClusterRequest struct {
@@ -11117,7 +11343,7 @@ type ConnectClusterRequest struct {
 
 func (x *ConnectClusterRequest) Reset() {
 	*x = ConnectClusterRequest{}
-	mi := &file_arcadedb_server_proto_msgTypes[155]
+	mi := &file_arcadedb_server_proto_msgTypes[159]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11129,7 +11355,7 @@ func (x *ConnectClusterRequest) String() string {
 func (*ConnectClusterRequest) ProtoMessage() {}
 
 func (x *ConnectClusterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[155]
+	mi := &file_arcadedb_server_proto_msgTypes[159]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11142,7 +11368,7 @@ func (x *ConnectClusterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConnectClusterRequest.ProtoReflect.Descriptor instead.
 func (*ConnectClusterRequest) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{155}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{159}
 }
 
 func (x *ConnectClusterRequest) GetCredentials() *DatabaseCredentials {
@@ -11167,7 +11393,7 @@ type ConnectClusterResponse struct {
 
 func (x *ConnectClusterResponse) Reset() {
 	*x = ConnectClusterResponse{}
-	mi := &file_arcadedb_server_proto_msgTypes[156]
+	mi := &file_arcadedb_server_proto_msgTypes[160]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11179,7 +11405,7 @@ func (x *ConnectClusterResponse) String() string {
 func (*ConnectClusterResponse) ProtoMessage() {}
 
 func (x *ConnectClusterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[156]
+	mi := &file_arcadedb_server_proto_msgTypes[160]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11192,7 +11418,7 @@ func (x *ConnectClusterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConnectClusterResponse.ProtoReflect.Descriptor instead.
 func (*ConnectClusterResponse) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{156}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{160}
 }
 
 type AcceptDivergedDatabaseRequest struct {
@@ -11205,7 +11431,7 @@ type AcceptDivergedDatabaseRequest struct {
 
 func (x *AcceptDivergedDatabaseRequest) Reset() {
 	*x = AcceptDivergedDatabaseRequest{}
-	mi := &file_arcadedb_server_proto_msgTypes[157]
+	mi := &file_arcadedb_server_proto_msgTypes[161]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11217,7 +11443,7 @@ func (x *AcceptDivergedDatabaseRequest) String() string {
 func (*AcceptDivergedDatabaseRequest) ProtoMessage() {}
 
 func (x *AcceptDivergedDatabaseRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[157]
+	mi := &file_arcadedb_server_proto_msgTypes[161]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11230,7 +11456,7 @@ func (x *AcceptDivergedDatabaseRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AcceptDivergedDatabaseRequest.ProtoReflect.Descriptor instead.
 func (*AcceptDivergedDatabaseRequest) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{157}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{161}
 }
 
 func (x *AcceptDivergedDatabaseRequest) GetCredentials() *DatabaseCredentials {
@@ -11264,7 +11490,7 @@ type AcceptDivergedDatabaseResponse struct {
 
 func (x *AcceptDivergedDatabaseResponse) Reset() {
 	*x = AcceptDivergedDatabaseResponse{}
-	mi := &file_arcadedb_server_proto_msgTypes[158]
+	mi := &file_arcadedb_server_proto_msgTypes[162]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11276,7 +11502,7 @@ func (x *AcceptDivergedDatabaseResponse) String() string {
 func (*AcceptDivergedDatabaseResponse) ProtoMessage() {}
 
 func (x *AcceptDivergedDatabaseResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[158]
+	mi := &file_arcadedb_server_proto_msgTypes[162]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11289,7 +11515,7 @@ func (x *AcceptDivergedDatabaseResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AcceptDivergedDatabaseResponse.ProtoReflect.Descriptor instead.
 func (*AcceptDivergedDatabaseResponse) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{158}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{162}
 }
 
 func (x *AcceptDivergedDatabaseResponse) GetDatabase() string {
@@ -11336,7 +11562,7 @@ type AcceptStaleSnapshotRequest struct {
 
 func (x *AcceptStaleSnapshotRequest) Reset() {
 	*x = AcceptStaleSnapshotRequest{}
-	mi := &file_arcadedb_server_proto_msgTypes[159]
+	mi := &file_arcadedb_server_proto_msgTypes[163]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11348,7 +11574,7 @@ func (x *AcceptStaleSnapshotRequest) String() string {
 func (*AcceptStaleSnapshotRequest) ProtoMessage() {}
 
 func (x *AcceptStaleSnapshotRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[159]
+	mi := &file_arcadedb_server_proto_msgTypes[163]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11361,7 +11587,7 @@ func (x *AcceptStaleSnapshotRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AcceptStaleSnapshotRequest.ProtoReflect.Descriptor instead.
 func (*AcceptStaleSnapshotRequest) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{159}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{163}
 }
 
 func (x *AcceptStaleSnapshotRequest) GetCredentials() *DatabaseCredentials {
@@ -11387,7 +11613,7 @@ type AcceptStaleSnapshotResponse struct {
 
 func (x *AcceptStaleSnapshotResponse) Reset() {
 	*x = AcceptStaleSnapshotResponse{}
-	mi := &file_arcadedb_server_proto_msgTypes[160]
+	mi := &file_arcadedb_server_proto_msgTypes[164]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11399,7 +11625,7 @@ func (x *AcceptStaleSnapshotResponse) String() string {
 func (*AcceptStaleSnapshotResponse) ProtoMessage() {}
 
 func (x *AcceptStaleSnapshotResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[160]
+	mi := &file_arcadedb_server_proto_msgTypes[164]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11412,7 +11638,7 @@ func (x *AcceptStaleSnapshotResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AcceptStaleSnapshotResponse.ProtoReflect.Descriptor instead.
 func (*AcceptStaleSnapshotResponse) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{160}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{164}
 }
 
 func (x *AcceptStaleSnapshotResponse) GetLocalServer() string {
@@ -11465,7 +11691,7 @@ type OperationProgressInfo struct {
 
 func (x *OperationProgressInfo) Reset() {
 	*x = OperationProgressInfo{}
-	mi := &file_arcadedb_server_proto_msgTypes[161]
+	mi := &file_arcadedb_server_proto_msgTypes[165]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11477,7 +11703,7 @@ func (x *OperationProgressInfo) String() string {
 func (*OperationProgressInfo) ProtoMessage() {}
 
 func (x *OperationProgressInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[161]
+	mi := &file_arcadedb_server_proto_msgTypes[165]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11490,7 +11716,7 @@ func (x *OperationProgressInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OperationProgressInfo.ProtoReflect.Descriptor instead.
 func (*OperationProgressInfo) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{161}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{165}
 }
 
 func (x *OperationProgressInfo) GetId() int64 {
@@ -11580,7 +11806,7 @@ type GetProgressRequest struct {
 
 func (x *GetProgressRequest) Reset() {
 	*x = GetProgressRequest{}
-	mi := &file_arcadedb_server_proto_msgTypes[162]
+	mi := &file_arcadedb_server_proto_msgTypes[166]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11592,7 +11818,7 @@ func (x *GetProgressRequest) String() string {
 func (*GetProgressRequest) ProtoMessage() {}
 
 func (x *GetProgressRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[162]
+	mi := &file_arcadedb_server_proto_msgTypes[166]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11605,7 +11831,7 @@ func (x *GetProgressRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProgressRequest.ProtoReflect.Descriptor instead.
 func (*GetProgressRequest) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{162}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{166}
 }
 
 func (x *GetProgressRequest) GetCredentials() *DatabaseCredentials {
@@ -11638,7 +11864,7 @@ type GetProgressResponse struct {
 
 func (x *GetProgressResponse) Reset() {
 	*x = GetProgressResponse{}
-	mi := &file_arcadedb_server_proto_msgTypes[163]
+	mi := &file_arcadedb_server_proto_msgTypes[167]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11650,7 +11876,7 @@ func (x *GetProgressResponse) String() string {
 func (*GetProgressResponse) ProtoMessage() {}
 
 func (x *GetProgressResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[163]
+	mi := &file_arcadedb_server_proto_msgTypes[167]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11663,7 +11889,7 @@ func (x *GetProgressResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProgressResponse.ProtoReflect.Descriptor instead.
 func (*GetProgressResponse) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{163}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{167}
 }
 
 func (x *GetProgressResponse) GetOperations() []*OperationProgressInfo {
@@ -11699,7 +11925,7 @@ type SessionInfo struct {
 
 func (x *SessionInfo) Reset() {
 	*x = SessionInfo{}
-	mi := &file_arcadedb_server_proto_msgTypes[164]
+	mi := &file_arcadedb_server_proto_msgTypes[168]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11711,7 +11937,7 @@ func (x *SessionInfo) String() string {
 func (*SessionInfo) ProtoMessage() {}
 
 func (x *SessionInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[164]
+	mi := &file_arcadedb_server_proto_msgTypes[168]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11724,7 +11950,7 @@ func (x *SessionInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SessionInfo.ProtoReflect.Descriptor instead.
 func (*SessionInfo) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{164}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{168}
 }
 
 func (x *SessionInfo) GetToken() string {
@@ -11799,7 +12025,7 @@ type ListSessionsRequest struct {
 
 func (x *ListSessionsRequest) Reset() {
 	*x = ListSessionsRequest{}
-	mi := &file_arcadedb_server_proto_msgTypes[165]
+	mi := &file_arcadedb_server_proto_msgTypes[169]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11811,7 +12037,7 @@ func (x *ListSessionsRequest) String() string {
 func (*ListSessionsRequest) ProtoMessage() {}
 
 func (x *ListSessionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[165]
+	mi := &file_arcadedb_server_proto_msgTypes[169]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11824,7 +12050,7 @@ func (x *ListSessionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSessionsRequest.ProtoReflect.Descriptor instead.
 func (*ListSessionsRequest) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{165}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{169}
 }
 
 func (x *ListSessionsRequest) GetCredentials() *DatabaseCredentials {
@@ -11846,7 +12072,7 @@ type ListSessionsResponse struct {
 
 func (x *ListSessionsResponse) Reset() {
 	*x = ListSessionsResponse{}
-	mi := &file_arcadedb_server_proto_msgTypes[166]
+	mi := &file_arcadedb_server_proto_msgTypes[170]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11858,7 +12084,7 @@ func (x *ListSessionsResponse) String() string {
 func (*ListSessionsResponse) ProtoMessage() {}
 
 func (x *ListSessionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[166]
+	mi := &file_arcadedb_server_proto_msgTypes[170]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11871,7 +12097,7 @@ func (x *ListSessionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSessionsResponse.ProtoReflect.Descriptor instead.
 func (*ListSessionsResponse) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{166}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{170}
 }
 
 func (x *ListSessionsResponse) GetSessions() []*SessionInfo {
@@ -11900,7 +12126,7 @@ type HealthRequest struct {
 
 func (x *HealthRequest) Reset() {
 	*x = HealthRequest{}
-	mi := &file_arcadedb_server_proto_msgTypes[167]
+	mi := &file_arcadedb_server_proto_msgTypes[171]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11912,7 +12138,7 @@ func (x *HealthRequest) String() string {
 func (*HealthRequest) ProtoMessage() {}
 
 func (x *HealthRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[167]
+	mi := &file_arcadedb_server_proto_msgTypes[171]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11925,7 +12151,7 @@ func (x *HealthRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HealthRequest.ProtoReflect.Descriptor instead.
 func (*HealthRequest) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{167}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{171}
 }
 
 type HealthResponse struct {
@@ -11937,7 +12163,7 @@ type HealthResponse struct {
 
 func (x *HealthResponse) Reset() {
 	*x = HealthResponse{}
-	mi := &file_arcadedb_server_proto_msgTypes[168]
+	mi := &file_arcadedb_server_proto_msgTypes[172]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11949,7 +12175,7 @@ func (x *HealthResponse) String() string {
 func (*HealthResponse) ProtoMessage() {}
 
 func (x *HealthResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[168]
+	mi := &file_arcadedb_server_proto_msgTypes[172]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11962,7 +12188,7 @@ func (x *HealthResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HealthResponse.ProtoReflect.Descriptor instead.
 func (*HealthResponse) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{168}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{172}
 }
 
 func (x *HealthResponse) GetOk() bool {
@@ -11981,7 +12207,7 @@ type ReadyRequest struct {
 
 func (x *ReadyRequest) Reset() {
 	*x = ReadyRequest{}
-	mi := &file_arcadedb_server_proto_msgTypes[169]
+	mi := &file_arcadedb_server_proto_msgTypes[173]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11993,7 +12219,7 @@ func (x *ReadyRequest) String() string {
 func (*ReadyRequest) ProtoMessage() {}
 
 func (x *ReadyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[169]
+	mi := &file_arcadedb_server_proto_msgTypes[173]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12006,7 +12232,7 @@ func (x *ReadyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadyRequest.ProtoReflect.Descriptor instead.
 func (*ReadyRequest) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{169}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{173}
 }
 
 type ReadyResponse struct {
@@ -12020,7 +12246,7 @@ type ReadyResponse struct {
 
 func (x *ReadyResponse) Reset() {
 	*x = ReadyResponse{}
-	mi := &file_arcadedb_server_proto_msgTypes[170]
+	mi := &file_arcadedb_server_proto_msgTypes[174]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12032,7 +12258,7 @@ func (x *ReadyResponse) String() string {
 func (*ReadyResponse) ProtoMessage() {}
 
 func (x *ReadyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_arcadedb_server_proto_msgTypes[170]
+	mi := &file_arcadedb_server_proto_msgTypes[174]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12045,7 +12271,7 @@ func (x *ReadyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadyResponse.ProtoReflect.Descriptor instead.
 func (*ReadyResponse) Descriptor() ([]byte, []int) {
-	return file_arcadedb_server_proto_rawDescGZIP(), []int{170}
+	return file_arcadedb_server_proto_rawDescGZIP(), []int{174}
 }
 
 func (x *ReadyResponse) GetReady() bool {
@@ -12861,7 +13087,21 @@ const file_arcadedb_server_proto_rawDesc = "" +
 	"\x10permissions_json\x18\x05 \x01(\tR\x0fpermissionsJson\"c\n" +
 	"\x16CreateApiTokenResponse\x12\x14\n" +
 	"\x05token\x18\x01 \x01(\tR\x05token\x123\n" +
-	"\x04info\x18\x02 \x01(\v2\x1f.com.arcadedb.grpc.ApiTokenInfoR\x04info\"\x80\x01\n" +
+	"\x04info\x18\x02 \x01(\v2\x1f.com.arcadedb.grpc.ApiTokenInfoR\x04info\"a\n" +
+	"\x15ExportSecurityRequest\x12H\n" +
+	"\vcredentials\x18\x01 \x01(\v2&.com.arcadedb.grpc.DatabaseCredentialsR\vcredentials\"=\n" +
+	"\x16ExportSecurityResponse\x12#\n" +
+	"\rdocument_json\x18\x01 \x01(\tR\fdocumentJson\"\xbd\x01\n" +
+	"\x15ImportSecurityRequest\x12H\n" +
+	"\vcredentials\x18\x01 \x01(\v2&.com.arcadedb.grpc.DatabaseCredentialsR\vcredentials\x12#\n" +
+	"\rdocument_json\x18\x02 \x01(\tR\fdocumentJson\x12\x12\n" +
+	"\x04mode\x18\x03 \x01(\tR\x04mode\x12!\n" +
+	"\finclude_root\x18\x04 \x01(\bR\vincludeRoot\"e\n" +
+	"\x16ImportSecurityResponse\x12\x14\n" +
+	"\x05users\x18\x01 \x01(\x05R\x05users\x12\x16\n" +
+	"\x06groups\x18\x02 \x01(\x05R\x06groups\x12\x1d\n" +
+	"\n" +
+	"api_tokens\x18\x03 \x01(\x05R\tapiTokens\"\x80\x01\n" +
 	"\x15DeleteApiTokenRequest\x12H\n" +
 	"\vcredentials\x18\x01 \x01(\v2&.com.arcadedb.grpc.DatabaseCredentialsR\vcredentials\x12\x1d\n" +
 	"\n" +
@@ -13092,7 +13332,7 @@ const file_arcadedb_server_proto_rawDesc = "" +
 	"\x0fTimeSeriesWrite\x12).com.arcadedb.grpc.TimeSeriesWriteRequest\x1a).com.arcadedb.grpc.TimeSeriesWriteSummary\x12m\n" +
 	"\x15TimeSeriesWriteStream\x12'.com.arcadedb.grpc.TimeSeriesWriteChunk\x1a).com.arcadedb.grpc.TimeSeriesWriteSummary(\x01\x12h\n" +
 	"\x0fTimeSeriesQuery\x12).com.arcadedb.grpc.TimeSeriesQueryRequest\x1a(.com.arcadedb.grpc.TimeSeriesQueryResult0\x01\x12k\n" +
-	"\x10TimeSeriesLatest\x12*.com.arcadedb.grpc.TimeSeriesLatestRequest\x1a+.com.arcadedb.grpc.TimeSeriesLatestResponse2\xd4#\n" +
+	"\x10TimeSeriesLatest\x12*.com.arcadedb.grpc.TimeSeriesLatestRequest\x1a+.com.arcadedb.grpc.TimeSeriesLatestResponse2\xa2%\n" +
 	"\x14ArcadeDbAdminService\x12G\n" +
 	"\x04Ping\x12\x1e.com.arcadedb.grpc.PingRequest\x1a\x1f.com.arcadedb.grpc.PingResponse\x12b\n" +
 	"\rGetServerInfo\x12'.com.arcadedb.grpc.GetServerInfoRequest\x1a(.com.arcadedb.grpc.GetServerInfoResponse\x12b\n" +
@@ -13118,7 +13358,9 @@ const file_arcadedb_server_proto_rawDesc = "" +
 	"\vDeleteGroup\x12%.com.arcadedb.grpc.DeleteGroupRequest\x1a&.com.arcadedb.grpc.DeleteGroupResponse\x12b\n" +
 	"\rListApiTokens\x12'.com.arcadedb.grpc.ListApiTokensRequest\x1a(.com.arcadedb.grpc.ListApiTokensResponse\x12e\n" +
 	"\x0eCreateApiToken\x12(.com.arcadedb.grpc.CreateApiTokenRequest\x1a).com.arcadedb.grpc.CreateApiTokenResponse\x12e\n" +
-	"\x0eDeleteApiToken\x12(.com.arcadedb.grpc.DeleteApiTokenRequest\x1a).com.arcadedb.grpc.DeleteApiTokenResponse\x12k\n" +
+	"\x0eDeleteApiToken\x12(.com.arcadedb.grpc.DeleteApiTokenRequest\x1a).com.arcadedb.grpc.DeleteApiTokenResponse\x12e\n" +
+	"\x0eExportSecurity\x12(.com.arcadedb.grpc.ExportSecurityRequest\x1a).com.arcadedb.grpc.ExportSecurityResponse\x12e\n" +
+	"\x0eImportSecurity\x12(.com.arcadedb.grpc.ImportSecurityRequest\x1a).com.arcadedb.grpc.ImportSecurityResponse\x12k\n" +
 	"\x10SetServerSetting\x12*.com.arcadedb.grpc.SetServerSettingRequest\x1a+.com.arcadedb.grpc.SetServerSettingResponse\x12q\n" +
 	"\x12SetDatabaseSetting\x12,.com.arcadedb.grpc.SetDatabaseSettingRequest\x1a-.com.arcadedb.grpc.SetDatabaseSettingResponse\x12h\n" +
 	"\x0fGetBackupConfig\x12).com.arcadedb.grpc.GetBackupConfigRequest\x1a*.com.arcadedb.grpc.GetBackupConfigResponse\x12h\n" +
@@ -13159,7 +13401,7 @@ func file_arcadedb_server_proto_rawDescGZIP() []byte {
 }
 
 var file_arcadedb_server_proto_enumTypes = make([]protoimpl.EnumInfo, 8)
-var file_arcadedb_server_proto_msgTypes = make([]protoimpl.MessageInfo, 191)
+var file_arcadedb_server_proto_msgTypes = make([]protoimpl.MessageInfo, 195)
 var file_arcadedb_server_proto_goTypes = []any{
 	(TransactionIsolation)(0),                  // 0: com.arcadedb.grpc.TransactionIsolation
 	(TimeSeriesPrecision)(0),                   // 1: com.arcadedb.grpc.TimeSeriesPrecision
@@ -13290,82 +13532,86 @@ var file_arcadedb_server_proto_goTypes = []any{
 	(*ListApiTokensResponse)(nil),              // 126: com.arcadedb.grpc.ListApiTokensResponse
 	(*CreateApiTokenRequest)(nil),              // 127: com.arcadedb.grpc.CreateApiTokenRequest
 	(*CreateApiTokenResponse)(nil),             // 128: com.arcadedb.grpc.CreateApiTokenResponse
-	(*DeleteApiTokenRequest)(nil),              // 129: com.arcadedb.grpc.DeleteApiTokenRequest
-	(*DeleteApiTokenResponse)(nil),             // 130: com.arcadedb.grpc.DeleteApiTokenResponse
-	(*GetBackupConfigRequest)(nil),             // 131: com.arcadedb.grpc.GetBackupConfigRequest
-	(*GetBackupConfigResponse)(nil),            // 132: com.arcadedb.grpc.GetBackupConfigResponse
-	(*SetBackupConfigRequest)(nil),             // 133: com.arcadedb.grpc.SetBackupConfigRequest
-	(*SetBackupConfigResponse)(nil),            // 134: com.arcadedb.grpc.SetBackupConfigResponse
-	(*BackupInfo)(nil),                         // 135: com.arcadedb.grpc.BackupInfo
-	(*ListBackupsRequest)(nil),                 // 136: com.arcadedb.grpc.ListBackupsRequest
-	(*ListBackupsResponse)(nil),                // 137: com.arcadedb.grpc.ListBackupsResponse
-	(*TriggerBackupRequest)(nil),               // 138: com.arcadedb.grpc.TriggerBackupRequest
-	(*TriggerBackupResponse)(nil),              // 139: com.arcadedb.grpc.TriggerBackupResponse
-	(*DeleteBackupRequest)(nil),                // 140: com.arcadedb.grpc.DeleteBackupRequest
-	(*DeleteBackupResponse)(nil),               // 141: com.arcadedb.grpc.DeleteBackupResponse
-	(*ProfilerStartRequest)(nil),               // 142: com.arcadedb.grpc.ProfilerStartRequest
-	(*ProfilerStopRequest)(nil),                // 143: com.arcadedb.grpc.ProfilerStopRequest
-	(*ProfilerResetRequest)(nil),               // 144: com.arcadedb.grpc.ProfilerResetRequest
-	(*ProfilerResultsRequest)(nil),             // 145: com.arcadedb.grpc.ProfilerResultsRequest
-	(*ProfilerListRequest)(nil),                // 146: com.arcadedb.grpc.ProfilerListRequest
-	(*ProfilerLoadRequest)(nil),                // 147: com.arcadedb.grpc.ProfilerLoadRequest
-	(*ProfilerStateResponse)(nil),              // 148: com.arcadedb.grpc.ProfilerStateResponse
-	(*ProfilerDocumentResponse)(nil),           // 149: com.arcadedb.grpc.ProfilerDocumentResponse
-	(*ProfilerRunInfo)(nil),                    // 150: com.arcadedb.grpc.ProfilerRunInfo
-	(*ProfilerListResponse)(nil),               // 151: com.arcadedb.grpc.ProfilerListResponse
-	(*RestoreBackupRequest)(nil),               // 152: com.arcadedb.grpc.RestoreBackupRequest
-	(*RestoreDatabaseRequest)(nil),             // 153: com.arcadedb.grpc.RestoreDatabaseRequest
-	(*ImportDatabaseRequest)(nil),              // 154: com.arcadedb.grpc.ImportDatabaseRequest
-	(*RestoreProgress)(nil),                    // 155: com.arcadedb.grpc.RestoreProgress
-	(*ImportProgress)(nil),                     // 156: com.arcadedb.grpc.ImportProgress
-	(*GetServerEventsRequest)(nil),             // 157: com.arcadedb.grpc.GetServerEventsRequest
-	(*GetServerEventsResponse)(nil),            // 158: com.arcadedb.grpc.GetServerEventsResponse
-	(*ShutdownRequest)(nil),                    // 159: com.arcadedb.grpc.ShutdownRequest
-	(*ShutdownResponse)(nil),                   // 160: com.arcadedb.grpc.ShutdownResponse
-	(*DisconnectClusterRequest)(nil),           // 161: com.arcadedb.grpc.DisconnectClusterRequest
-	(*DisconnectClusterResponse)(nil),          // 162: com.arcadedb.grpc.DisconnectClusterResponse
-	(*ConnectClusterRequest)(nil),              // 163: com.arcadedb.grpc.ConnectClusterRequest
-	(*ConnectClusterResponse)(nil),             // 164: com.arcadedb.grpc.ConnectClusterResponse
-	(*AcceptDivergedDatabaseRequest)(nil),      // 165: com.arcadedb.grpc.AcceptDivergedDatabaseRequest
-	(*AcceptDivergedDatabaseResponse)(nil),     // 166: com.arcadedb.grpc.AcceptDivergedDatabaseResponse
-	(*AcceptStaleSnapshotRequest)(nil),         // 167: com.arcadedb.grpc.AcceptStaleSnapshotRequest
-	(*AcceptStaleSnapshotResponse)(nil),        // 168: com.arcadedb.grpc.AcceptStaleSnapshotResponse
-	(*OperationProgressInfo)(nil),              // 169: com.arcadedb.grpc.OperationProgressInfo
-	(*GetProgressRequest)(nil),                 // 170: com.arcadedb.grpc.GetProgressRequest
-	(*GetProgressResponse)(nil),                // 171: com.arcadedb.grpc.GetProgressResponse
-	(*SessionInfo)(nil),                        // 172: com.arcadedb.grpc.SessionInfo
-	(*ListSessionsRequest)(nil),                // 173: com.arcadedb.grpc.ListSessionsRequest
-	(*ListSessionsResponse)(nil),               // 174: com.arcadedb.grpc.ListSessionsResponse
-	(*HealthRequest)(nil),                      // 175: com.arcadedb.grpc.HealthRequest
-	(*HealthResponse)(nil),                     // 176: com.arcadedb.grpc.HealthResponse
-	(*ReadyRequest)(nil),                       // 177: com.arcadedb.grpc.ReadyRequest
-	(*ReadyResponse)(nil),                      // 178: com.arcadedb.grpc.ReadyResponse
-	nil,                                        // 179: com.arcadedb.grpc.GrpcRecord.PropertiesEntry
-	nil,                                        // 180: com.arcadedb.grpc.GrpcMap.EntriesEntry
-	nil,                                        // 181: com.arcadedb.grpc.GrpcEmbedded.FieldsEntry
-	nil,                                        // 182: com.arcadedb.grpc.StreamQueryRequest.ParametersEntry
-	nil,                                        // 183: com.arcadedb.grpc.GrpcFacets.ResultsEntry
-	nil,                                        // 184: com.arcadedb.grpc.HybridSearchRequest.WeightsEntry
-	nil,                                        // 185: com.arcadedb.grpc.HybridSearchResponse.LegsEntry
-	nil,                                        // 186: com.arcadedb.grpc.ExecuteCommandRequest.ParametersEntry
-	nil,                                        // 187: com.arcadedb.grpc.ExecuteQueryRequest.ParametersEntry
-	nil,                                        // 188: com.arcadedb.grpc.PropertiesUpdate.PropertiesEntry
-	nil,                                        // 189: com.arcadedb.grpc.GraphBatchRecord.PropertiesEntry
-	nil,                                        // 190: com.arcadedb.grpc.GraphBatchResult.IdMappingEntry
-	nil,                                        // 191: com.arcadedb.grpc.TimeSeriesPoint.TagsEntry
-	nil,                                        // 192: com.arcadedb.grpc.TimeSeriesPoint.FieldsEntry
-	nil,                                        // 193: com.arcadedb.grpc.TimeSeriesTagFilter.EqualsEntry
-	nil,                                        // 194: com.arcadedb.grpc.GetServerInfoResponse.FeaturesEntry
-	nil,                                        // 195: com.arcadedb.grpc.GetDatabaseInfoResponse.PropertiesEntry
-	nil,                                        // 196: com.arcadedb.grpc.CreateUserRequest.DatabasesEntry
-	nil,                                        // 197: com.arcadedb.grpc.UserInfo.DatabasesEntry
-	nil,                                        // 198: com.arcadedb.grpc.UserDatabases.DatabasesEntry
-	(*timestamppb.Timestamp)(nil),              // 199: google.protobuf.Timestamp
-	(*wrapperspb.Int32Value)(nil),              // 200: google.protobuf.Int32Value
+	(*ExportSecurityRequest)(nil),              // 129: com.arcadedb.grpc.ExportSecurityRequest
+	(*ExportSecurityResponse)(nil),             // 130: com.arcadedb.grpc.ExportSecurityResponse
+	(*ImportSecurityRequest)(nil),              // 131: com.arcadedb.grpc.ImportSecurityRequest
+	(*ImportSecurityResponse)(nil),             // 132: com.arcadedb.grpc.ImportSecurityResponse
+	(*DeleteApiTokenRequest)(nil),              // 133: com.arcadedb.grpc.DeleteApiTokenRequest
+	(*DeleteApiTokenResponse)(nil),             // 134: com.arcadedb.grpc.DeleteApiTokenResponse
+	(*GetBackupConfigRequest)(nil),             // 135: com.arcadedb.grpc.GetBackupConfigRequest
+	(*GetBackupConfigResponse)(nil),            // 136: com.arcadedb.grpc.GetBackupConfigResponse
+	(*SetBackupConfigRequest)(nil),             // 137: com.arcadedb.grpc.SetBackupConfigRequest
+	(*SetBackupConfigResponse)(nil),            // 138: com.arcadedb.grpc.SetBackupConfigResponse
+	(*BackupInfo)(nil),                         // 139: com.arcadedb.grpc.BackupInfo
+	(*ListBackupsRequest)(nil),                 // 140: com.arcadedb.grpc.ListBackupsRequest
+	(*ListBackupsResponse)(nil),                // 141: com.arcadedb.grpc.ListBackupsResponse
+	(*TriggerBackupRequest)(nil),               // 142: com.arcadedb.grpc.TriggerBackupRequest
+	(*TriggerBackupResponse)(nil),              // 143: com.arcadedb.grpc.TriggerBackupResponse
+	(*DeleteBackupRequest)(nil),                // 144: com.arcadedb.grpc.DeleteBackupRequest
+	(*DeleteBackupResponse)(nil),               // 145: com.arcadedb.grpc.DeleteBackupResponse
+	(*ProfilerStartRequest)(nil),               // 146: com.arcadedb.grpc.ProfilerStartRequest
+	(*ProfilerStopRequest)(nil),                // 147: com.arcadedb.grpc.ProfilerStopRequest
+	(*ProfilerResetRequest)(nil),               // 148: com.arcadedb.grpc.ProfilerResetRequest
+	(*ProfilerResultsRequest)(nil),             // 149: com.arcadedb.grpc.ProfilerResultsRequest
+	(*ProfilerListRequest)(nil),                // 150: com.arcadedb.grpc.ProfilerListRequest
+	(*ProfilerLoadRequest)(nil),                // 151: com.arcadedb.grpc.ProfilerLoadRequest
+	(*ProfilerStateResponse)(nil),              // 152: com.arcadedb.grpc.ProfilerStateResponse
+	(*ProfilerDocumentResponse)(nil),           // 153: com.arcadedb.grpc.ProfilerDocumentResponse
+	(*ProfilerRunInfo)(nil),                    // 154: com.arcadedb.grpc.ProfilerRunInfo
+	(*ProfilerListResponse)(nil),               // 155: com.arcadedb.grpc.ProfilerListResponse
+	(*RestoreBackupRequest)(nil),               // 156: com.arcadedb.grpc.RestoreBackupRequest
+	(*RestoreDatabaseRequest)(nil),             // 157: com.arcadedb.grpc.RestoreDatabaseRequest
+	(*ImportDatabaseRequest)(nil),              // 158: com.arcadedb.grpc.ImportDatabaseRequest
+	(*RestoreProgress)(nil),                    // 159: com.arcadedb.grpc.RestoreProgress
+	(*ImportProgress)(nil),                     // 160: com.arcadedb.grpc.ImportProgress
+	(*GetServerEventsRequest)(nil),             // 161: com.arcadedb.grpc.GetServerEventsRequest
+	(*GetServerEventsResponse)(nil),            // 162: com.arcadedb.grpc.GetServerEventsResponse
+	(*ShutdownRequest)(nil),                    // 163: com.arcadedb.grpc.ShutdownRequest
+	(*ShutdownResponse)(nil),                   // 164: com.arcadedb.grpc.ShutdownResponse
+	(*DisconnectClusterRequest)(nil),           // 165: com.arcadedb.grpc.DisconnectClusterRequest
+	(*DisconnectClusterResponse)(nil),          // 166: com.arcadedb.grpc.DisconnectClusterResponse
+	(*ConnectClusterRequest)(nil),              // 167: com.arcadedb.grpc.ConnectClusterRequest
+	(*ConnectClusterResponse)(nil),             // 168: com.arcadedb.grpc.ConnectClusterResponse
+	(*AcceptDivergedDatabaseRequest)(nil),      // 169: com.arcadedb.grpc.AcceptDivergedDatabaseRequest
+	(*AcceptDivergedDatabaseResponse)(nil),     // 170: com.arcadedb.grpc.AcceptDivergedDatabaseResponse
+	(*AcceptStaleSnapshotRequest)(nil),         // 171: com.arcadedb.grpc.AcceptStaleSnapshotRequest
+	(*AcceptStaleSnapshotResponse)(nil),        // 172: com.arcadedb.grpc.AcceptStaleSnapshotResponse
+	(*OperationProgressInfo)(nil),              // 173: com.arcadedb.grpc.OperationProgressInfo
+	(*GetProgressRequest)(nil),                 // 174: com.arcadedb.grpc.GetProgressRequest
+	(*GetProgressResponse)(nil),                // 175: com.arcadedb.grpc.GetProgressResponse
+	(*SessionInfo)(nil),                        // 176: com.arcadedb.grpc.SessionInfo
+	(*ListSessionsRequest)(nil),                // 177: com.arcadedb.grpc.ListSessionsRequest
+	(*ListSessionsResponse)(nil),               // 178: com.arcadedb.grpc.ListSessionsResponse
+	(*HealthRequest)(nil),                      // 179: com.arcadedb.grpc.HealthRequest
+	(*HealthResponse)(nil),                     // 180: com.arcadedb.grpc.HealthResponse
+	(*ReadyRequest)(nil),                       // 181: com.arcadedb.grpc.ReadyRequest
+	(*ReadyResponse)(nil),                      // 182: com.arcadedb.grpc.ReadyResponse
+	nil,                                        // 183: com.arcadedb.grpc.GrpcRecord.PropertiesEntry
+	nil,                                        // 184: com.arcadedb.grpc.GrpcMap.EntriesEntry
+	nil,                                        // 185: com.arcadedb.grpc.GrpcEmbedded.FieldsEntry
+	nil,                                        // 186: com.arcadedb.grpc.StreamQueryRequest.ParametersEntry
+	nil,                                        // 187: com.arcadedb.grpc.GrpcFacets.ResultsEntry
+	nil,                                        // 188: com.arcadedb.grpc.HybridSearchRequest.WeightsEntry
+	nil,                                        // 189: com.arcadedb.grpc.HybridSearchResponse.LegsEntry
+	nil,                                        // 190: com.arcadedb.grpc.ExecuteCommandRequest.ParametersEntry
+	nil,                                        // 191: com.arcadedb.grpc.ExecuteQueryRequest.ParametersEntry
+	nil,                                        // 192: com.arcadedb.grpc.PropertiesUpdate.PropertiesEntry
+	nil,                                        // 193: com.arcadedb.grpc.GraphBatchRecord.PropertiesEntry
+	nil,                                        // 194: com.arcadedb.grpc.GraphBatchResult.IdMappingEntry
+	nil,                                        // 195: com.arcadedb.grpc.TimeSeriesPoint.TagsEntry
+	nil,                                        // 196: com.arcadedb.grpc.TimeSeriesPoint.FieldsEntry
+	nil,                                        // 197: com.arcadedb.grpc.TimeSeriesTagFilter.EqualsEntry
+	nil,                                        // 198: com.arcadedb.grpc.GetServerInfoResponse.FeaturesEntry
+	nil,                                        // 199: com.arcadedb.grpc.GetDatabaseInfoResponse.PropertiesEntry
+	nil,                                        // 200: com.arcadedb.grpc.CreateUserRequest.DatabasesEntry
+	nil,                                        // 201: com.arcadedb.grpc.UserInfo.DatabasesEntry
+	nil,                                        // 202: com.arcadedb.grpc.UserDatabases.DatabasesEntry
+	(*timestamppb.Timestamp)(nil),              // 203: google.protobuf.Timestamp
+	(*wrapperspb.Int32Value)(nil),              // 204: google.protobuf.Int32Value
 }
 var file_arcadedb_server_proto_depIdxs = []int32{
-	179, // 0: com.arcadedb.grpc.GrpcRecord.properties:type_name -> com.arcadedb.grpc.GrpcRecord.PropertiesEntry
-	199, // 1: com.arcadedb.grpc.GrpcValue.timestamp_value:type_name -> google.protobuf.Timestamp
+	183, // 0: com.arcadedb.grpc.GrpcRecord.properties:type_name -> com.arcadedb.grpc.GrpcRecord.PropertiesEntry
+	203, // 1: com.arcadedb.grpc.GrpcValue.timestamp_value:type_name -> google.protobuf.Timestamp
 	13,  // 2: com.arcadedb.grpc.GrpcValue.list_value:type_name -> com.arcadedb.grpc.GrpcList
 	14,  // 3: com.arcadedb.grpc.GrpcValue.map_value:type_name -> com.arcadedb.grpc.GrpcMap
 	15,  // 4: com.arcadedb.grpc.GrpcValue.embedded_value:type_name -> com.arcadedb.grpc.GrpcEmbedded
@@ -13374,11 +13620,11 @@ var file_arcadedb_server_proto_depIdxs = []int32{
 	16,  // 7: com.arcadedb.grpc.GrpcValue.float_array_value:type_name -> com.arcadedb.grpc.GrpcFloatArray
 	17,  // 8: com.arcadedb.grpc.GrpcValue.double_array_value:type_name -> com.arcadedb.grpc.GrpcDoubleArray
 	12,  // 9: com.arcadedb.grpc.GrpcList.values:type_name -> com.arcadedb.grpc.GrpcValue
-	180, // 10: com.arcadedb.grpc.GrpcMap.entries:type_name -> com.arcadedb.grpc.GrpcMap.EntriesEntry
-	181, // 11: com.arcadedb.grpc.GrpcEmbedded.fields:type_name -> com.arcadedb.grpc.GrpcEmbedded.FieldsEntry
+	184, // 10: com.arcadedb.grpc.GrpcMap.entries:type_name -> com.arcadedb.grpc.GrpcMap.EntriesEntry
+	185, // 11: com.arcadedb.grpc.GrpcEmbedded.fields:type_name -> com.arcadedb.grpc.GrpcEmbedded.FieldsEntry
 	3,   // 12: com.arcadedb.grpc.ProjectionSettings.projection_encoding:type_name -> com.arcadedb.grpc.ProjectionSettings.ProjectionEncoding
-	200, // 13: com.arcadedb.grpc.ProjectionSettings.soft_limit_bytes:type_name -> google.protobuf.Int32Value
-	182, // 14: com.arcadedb.grpc.StreamQueryRequest.parameters:type_name -> com.arcadedb.grpc.StreamQueryRequest.ParametersEntry
+	204, // 13: com.arcadedb.grpc.ProjectionSettings.soft_limit_bytes:type_name -> google.protobuf.Int32Value
+	186, // 14: com.arcadedb.grpc.StreamQueryRequest.parameters:type_name -> com.arcadedb.grpc.StreamQueryRequest.ParametersEntry
 	8,   // 15: com.arcadedb.grpc.StreamQueryRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
 	4,   // 16: com.arcadedb.grpc.StreamQueryRequest.retrieval_mode:type_name -> com.arcadedb.grpc.StreamQueryRequest.RetrievalMode
 	9,   // 17: com.arcadedb.grpc.StreamQueryRequest.transaction:type_name -> com.arcadedb.grpc.TransactionContext
@@ -13394,17 +13640,17 @@ var file_arcadedb_server_proto_depIdxs = []int32{
 	12,  // 27: com.arcadedb.grpc.GrpcFacetResult.max:type_name -> com.arcadedb.grpc.GrpcValue
 	12,  // 28: com.arcadedb.grpc.GrpcFacetResult.sum:type_name -> com.arcadedb.grpc.GrpcValue
 	12,  // 29: com.arcadedb.grpc.GrpcFacetResult.avg:type_name -> com.arcadedb.grpc.GrpcValue
-	183, // 30: com.arcadedb.grpc.GrpcFacets.results:type_name -> com.arcadedb.grpc.GrpcFacets.ResultsEntry
+	187, // 30: com.arcadedb.grpc.GrpcFacets.results:type_name -> com.arcadedb.grpc.GrpcFacets.ResultsEntry
 	8,   // 31: com.arcadedb.grpc.VectorSearchRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
 	9,   // 32: com.arcadedb.grpc.VectorSearchRequest.transaction:type_name -> com.arcadedb.grpc.TransactionContext
 	11,  // 33: com.arcadedb.grpc.SearchHit.record:type_name -> com.arcadedb.grpc.GrpcRecord
 	27,  // 34: com.arcadedb.grpc.VectorSearchResponse.results:type_name -> com.arcadedb.grpc.SearchHit
 	8,   // 35: com.arcadedb.grpc.HybridSearchRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
-	184, // 36: com.arcadedb.grpc.HybridSearchRequest.weights:type_name -> com.arcadedb.grpc.HybridSearchRequest.WeightsEntry
+	188, // 36: com.arcadedb.grpc.HybridSearchRequest.weights:type_name -> com.arcadedb.grpc.HybridSearchRequest.WeightsEntry
 	29,  // 37: com.arcadedb.grpc.HybridSearchRequest.expand:type_name -> com.arcadedb.grpc.HybridExpand
 	9,   // 38: com.arcadedb.grpc.HybridSearchRequest.transaction:type_name -> com.arcadedb.grpc.TransactionContext
 	27,  // 39: com.arcadedb.grpc.HybridSearchResponse.results:type_name -> com.arcadedb.grpc.SearchHit
-	185, // 40: com.arcadedb.grpc.HybridSearchResponse.legs:type_name -> com.arcadedb.grpc.HybridSearchResponse.LegsEntry
+	189, // 40: com.arcadedb.grpc.HybridSearchResponse.legs:type_name -> com.arcadedb.grpc.HybridSearchResponse.LegsEntry
 	8,   // 41: com.arcadedb.grpc.FullTextSearchRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
 	9,   // 42: com.arcadedb.grpc.FullTextSearchRequest.transaction:type_name -> com.arcadedb.grpc.TransactionContext
 	27,  // 43: com.arcadedb.grpc.FullTextSearchResponse.results:type_name -> com.arcadedb.grpc.SearchHit
@@ -13417,14 +13663,14 @@ var file_arcadedb_server_proto_depIdxs = []int32{
 	8,   // 50: com.arcadedb.grpc.RollbackTransactionRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
 	8,   // 51: com.arcadedb.grpc.DeleteRecordRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
 	9,   // 52: com.arcadedb.grpc.DeleteRecordRequest.transaction:type_name -> com.arcadedb.grpc.TransactionContext
-	186, // 53: com.arcadedb.grpc.ExecuteCommandRequest.parameters:type_name -> com.arcadedb.grpc.ExecuteCommandRequest.ParametersEntry
+	190, // 53: com.arcadedb.grpc.ExecuteCommandRequest.parameters:type_name -> com.arcadedb.grpc.ExecuteCommandRequest.ParametersEntry
 	8,   // 54: com.arcadedb.grpc.ExecuteCommandRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
 	9,   // 55: com.arcadedb.grpc.ExecuteCommandRequest.transaction:type_name -> com.arcadedb.grpc.TransactionContext
 	20,  // 56: com.arcadedb.grpc.ExecuteCommandRequest.projectionSettings:type_name -> com.arcadedb.grpc.ProjectionSettings
 	11,  // 57: com.arcadedb.grpc.ExecuteCommandResponse.records:type_name -> com.arcadedb.grpc.GrpcRecord
 	44,  // 58: com.arcadedb.grpc.ExecuteCommandResponse.stats:type_name -> com.arcadedb.grpc.QueryUpdateStats
 	25,  // 59: com.arcadedb.grpc.ExecuteCommandResponse.facets:type_name -> com.arcadedb.grpc.GrpcFacets
-	187, // 60: com.arcadedb.grpc.ExecuteQueryRequest.parameters:type_name -> com.arcadedb.grpc.ExecuteQueryRequest.ParametersEntry
+	191, // 60: com.arcadedb.grpc.ExecuteQueryRequest.parameters:type_name -> com.arcadedb.grpc.ExecuteQueryRequest.ParametersEntry
 	8,   // 61: com.arcadedb.grpc.ExecuteQueryRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
 	9,   // 62: com.arcadedb.grpc.ExecuteQueryRequest.transaction:type_name -> com.arcadedb.grpc.TransactionContext
 	20,  // 63: com.arcadedb.grpc.ExecuteQueryRequest.projectionSettings:type_name -> com.arcadedb.grpc.ProjectionSettings
@@ -13433,7 +13679,7 @@ var file_arcadedb_server_proto_depIdxs = []int32{
 	8,   // 66: com.arcadedb.grpc.CreateRecordRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
 	11,  // 67: com.arcadedb.grpc.CreateRecordRequest.record:type_name -> com.arcadedb.grpc.GrpcRecord
 	9,   // 68: com.arcadedb.grpc.CreateRecordRequest.transaction:type_name -> com.arcadedb.grpc.TransactionContext
-	188, // 69: com.arcadedb.grpc.PropertiesUpdate.properties:type_name -> com.arcadedb.grpc.PropertiesUpdate.PropertiesEntry
+	192, // 69: com.arcadedb.grpc.PropertiesUpdate.properties:type_name -> com.arcadedb.grpc.PropertiesUpdate.PropertiesEntry
 	8,   // 70: com.arcadedb.grpc.UpdateRecordRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
 	11,  // 71: com.arcadedb.grpc.UpdateRecordRequest.record:type_name -> com.arcadedb.grpc.GrpcRecord
 	49,  // 72: com.arcadedb.grpc.UpdateRecordRequest.partial:type_name -> com.arcadedb.grpc.PropertiesUpdate
@@ -13442,8 +13688,8 @@ var file_arcadedb_server_proto_depIdxs = []int32{
 	9,   // 75: com.arcadedb.grpc.LookupByRidRequest.transaction:type_name -> com.arcadedb.grpc.TransactionContext
 	11,  // 76: com.arcadedb.grpc.LookupByRidResponse.record:type_name -> com.arcadedb.grpc.GrpcRecord
 	54,  // 77: com.arcadedb.grpc.InsertSummary.errors:type_name -> com.arcadedb.grpc.InsertError
-	199, // 78: com.arcadedb.grpc.InsertSummary.started_at:type_name -> google.protobuf.Timestamp
-	199, // 79: com.arcadedb.grpc.InsertSummary.finished_at:type_name -> google.protobuf.Timestamp
+	203, // 78: com.arcadedb.grpc.InsertSummary.started_at:type_name -> google.protobuf.Timestamp
+	203, // 79: com.arcadedb.grpc.InsertSummary.finished_at:type_name -> google.protobuf.Timestamp
 	5,   // 80: com.arcadedb.grpc.InsertOptions.conflict_mode:type_name -> com.arcadedb.grpc.InsertOptions.ConflictMode
 	6,   // 81: com.arcadedb.grpc.InsertOptions.transaction_mode:type_name -> com.arcadedb.grpc.InsertOptions.TransactionMode
 	8,   // 82: com.arcadedb.grpc.InsertOptions.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
@@ -13468,20 +13714,20 @@ var file_arcadedb_server_proto_depIdxs = []int32{
 	54,  // 101: com.arcadedb.grpc.BatchAck.errors:type_name -> com.arcadedb.grpc.InsertError
 	55,  // 102: com.arcadedb.grpc.Committed.summary:type_name -> com.arcadedb.grpc.InsertSummary
 	7,   // 103: com.arcadedb.grpc.GraphBatchRecord.kind:type_name -> com.arcadedb.grpc.GraphBatchRecord.Kind
-	189, // 104: com.arcadedb.grpc.GraphBatchRecord.properties:type_name -> com.arcadedb.grpc.GraphBatchRecord.PropertiesEntry
+	193, // 104: com.arcadedb.grpc.GraphBatchRecord.properties:type_name -> com.arcadedb.grpc.GraphBatchRecord.PropertiesEntry
 	8,   // 105: com.arcadedb.grpc.GraphBatchChunk.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
 	66,  // 106: com.arcadedb.grpc.GraphBatchChunk.options:type_name -> com.arcadedb.grpc.GraphBatchOptions
 	67,  // 107: com.arcadedb.grpc.GraphBatchChunk.records:type_name -> com.arcadedb.grpc.GraphBatchRecord
-	190, // 108: com.arcadedb.grpc.GraphBatchResult.id_mapping:type_name -> com.arcadedb.grpc.GraphBatchResult.IdMappingEntry
-	191, // 109: com.arcadedb.grpc.TimeSeriesPoint.tags:type_name -> com.arcadedb.grpc.TimeSeriesPoint.TagsEntry
-	192, // 110: com.arcadedb.grpc.TimeSeriesPoint.fields:type_name -> com.arcadedb.grpc.TimeSeriesPoint.FieldsEntry
+	194, // 108: com.arcadedb.grpc.GraphBatchResult.id_mapping:type_name -> com.arcadedb.grpc.GraphBatchResult.IdMappingEntry
+	195, // 109: com.arcadedb.grpc.TimeSeriesPoint.tags:type_name -> com.arcadedb.grpc.TimeSeriesPoint.TagsEntry
+	196, // 110: com.arcadedb.grpc.TimeSeriesPoint.fields:type_name -> com.arcadedb.grpc.TimeSeriesPoint.FieldsEntry
 	8,   // 111: com.arcadedb.grpc.TimeSeriesWriteRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
 	1,   // 112: com.arcadedb.grpc.TimeSeriesWriteRequest.precision:type_name -> com.arcadedb.grpc.TimeSeriesPrecision
 	70,  // 113: com.arcadedb.grpc.TimeSeriesWriteRequest.points:type_name -> com.arcadedb.grpc.TimeSeriesPoint
 	8,   // 114: com.arcadedb.grpc.TimeSeriesWriteChunk.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
 	1,   // 115: com.arcadedb.grpc.TimeSeriesWriteChunk.precision:type_name -> com.arcadedb.grpc.TimeSeriesPrecision
 	70,  // 116: com.arcadedb.grpc.TimeSeriesWriteChunk.points:type_name -> com.arcadedb.grpc.TimeSeriesPoint
-	193, // 117: com.arcadedb.grpc.TimeSeriesTagFilter.equals:type_name -> com.arcadedb.grpc.TimeSeriesTagFilter.EqualsEntry
+	197, // 117: com.arcadedb.grpc.TimeSeriesTagFilter.equals:type_name -> com.arcadedb.grpc.TimeSeriesTagFilter.EqualsEntry
 	2,   // 118: com.arcadedb.grpc.TimeSeriesAggregationRequest.type:type_name -> com.arcadedb.grpc.TimeSeriesAggregationType
 	75,  // 119: com.arcadedb.grpc.TimeSeriesAggregation.requests:type_name -> com.arcadedb.grpc.TimeSeriesAggregationRequest
 	8,   // 120: com.arcadedb.grpc.TimeSeriesQueryRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
@@ -13498,25 +13744,25 @@ var file_arcadedb_server_proto_depIdxs = []int32{
 	78,  // 131: com.arcadedb.grpc.TimeSeriesLatestResponse.latest:type_name -> com.arcadedb.grpc.TimeSeriesRow
 	8,   // 132: com.arcadedb.grpc.PingRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
 	8,   // 133: com.arcadedb.grpc.GetServerInfoRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
-	194, // 134: com.arcadedb.grpc.GetServerInfoResponse.features:type_name -> com.arcadedb.grpc.GetServerInfoResponse.FeaturesEntry
+	198, // 134: com.arcadedb.grpc.GetServerInfoResponse.features:type_name -> com.arcadedb.grpc.GetServerInfoResponse.FeaturesEntry
 	8,   // 135: com.arcadedb.grpc.ListDatabasesRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
 	8,   // 136: com.arcadedb.grpc.ExistsDatabaseRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
 	8,   // 137: com.arcadedb.grpc.CreateDatabaseRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
 	8,   // 138: com.arcadedb.grpc.DropDatabaseRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
 	8,   // 139: com.arcadedb.grpc.GetDatabaseInfoRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
-	195, // 140: com.arcadedb.grpc.GetDatabaseInfoResponse.properties:type_name -> com.arcadedb.grpc.GetDatabaseInfoResponse.PropertiesEntry
+	199, // 140: com.arcadedb.grpc.GetDatabaseInfoResponse.properties:type_name -> com.arcadedb.grpc.GetDatabaseInfoResponse.PropertiesEntry
 	8,   // 141: com.arcadedb.grpc.CreateUserRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
-	196, // 142: com.arcadedb.grpc.CreateUserRequest.databases:type_name -> com.arcadedb.grpc.CreateUserRequest.DatabasesEntry
+	200, // 142: com.arcadedb.grpc.CreateUserRequest.databases:type_name -> com.arcadedb.grpc.CreateUserRequest.DatabasesEntry
 	8,   // 143: com.arcadedb.grpc.DeleteUserRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
 	8,   // 144: com.arcadedb.grpc.OpenDatabaseRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
 	8,   // 145: com.arcadedb.grpc.CloseDatabaseRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
 	8,   // 146: com.arcadedb.grpc.AlignDatabaseRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
 	8,   // 147: com.arcadedb.grpc.SetServerSettingRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
 	8,   // 148: com.arcadedb.grpc.SetDatabaseSettingRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
-	197, // 149: com.arcadedb.grpc.UserInfo.databases:type_name -> com.arcadedb.grpc.UserInfo.DatabasesEntry
+	201, // 149: com.arcadedb.grpc.UserInfo.databases:type_name -> com.arcadedb.grpc.UserInfo.DatabasesEntry
 	8,   // 150: com.arcadedb.grpc.ListUsersRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
 	112, // 151: com.arcadedb.grpc.ListUsersResponse.users:type_name -> com.arcadedb.grpc.UserInfo
-	198, // 152: com.arcadedb.grpc.UserDatabases.databases:type_name -> com.arcadedb.grpc.UserDatabases.DatabasesEntry
+	202, // 152: com.arcadedb.grpc.UserDatabases.databases:type_name -> com.arcadedb.grpc.UserDatabases.DatabasesEntry
 	8,   // 153: com.arcadedb.grpc.UpdateUserRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
 	115, // 154: com.arcadedb.grpc.UpdateUserRequest.databases:type_name -> com.arcadedb.grpc.UserDatabases
 	8,   // 155: com.arcadedb.grpc.ListGroupsRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
@@ -13526,188 +13772,194 @@ var file_arcadedb_server_proto_depIdxs = []int32{
 	124, // 159: com.arcadedb.grpc.ListApiTokensResponse.tokens:type_name -> com.arcadedb.grpc.ApiTokenInfo
 	8,   // 160: com.arcadedb.grpc.CreateApiTokenRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
 	124, // 161: com.arcadedb.grpc.CreateApiTokenResponse.info:type_name -> com.arcadedb.grpc.ApiTokenInfo
-	8,   // 162: com.arcadedb.grpc.DeleteApiTokenRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
-	8,   // 163: com.arcadedb.grpc.GetBackupConfigRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
-	8,   // 164: com.arcadedb.grpc.SetBackupConfigRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
-	8,   // 165: com.arcadedb.grpc.ListBackupsRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
-	135, // 166: com.arcadedb.grpc.ListBackupsResponse.backups:type_name -> com.arcadedb.grpc.BackupInfo
-	8,   // 167: com.arcadedb.grpc.TriggerBackupRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
-	8,   // 168: com.arcadedb.grpc.DeleteBackupRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
-	8,   // 169: com.arcadedb.grpc.ProfilerStartRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
-	8,   // 170: com.arcadedb.grpc.ProfilerStopRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
-	8,   // 171: com.arcadedb.grpc.ProfilerResetRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
-	8,   // 172: com.arcadedb.grpc.ProfilerResultsRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
-	8,   // 173: com.arcadedb.grpc.ProfilerListRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
-	8,   // 174: com.arcadedb.grpc.ProfilerLoadRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
-	150, // 175: com.arcadedb.grpc.ProfilerListResponse.runs:type_name -> com.arcadedb.grpc.ProfilerRunInfo
-	8,   // 176: com.arcadedb.grpc.RestoreBackupRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
-	8,   // 177: com.arcadedb.grpc.RestoreDatabaseRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
-	8,   // 178: com.arcadedb.grpc.ImportDatabaseRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
-	8,   // 179: com.arcadedb.grpc.GetServerEventsRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
-	8,   // 180: com.arcadedb.grpc.ShutdownRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
-	8,   // 181: com.arcadedb.grpc.DisconnectClusterRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
-	8,   // 182: com.arcadedb.grpc.ConnectClusterRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
-	8,   // 183: com.arcadedb.grpc.AcceptDivergedDatabaseRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
-	8,   // 184: com.arcadedb.grpc.AcceptStaleSnapshotRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
-	8,   // 185: com.arcadedb.grpc.GetProgressRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
-	169, // 186: com.arcadedb.grpc.GetProgressResponse.operations:type_name -> com.arcadedb.grpc.OperationProgressInfo
-	8,   // 187: com.arcadedb.grpc.ListSessionsRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
-	172, // 188: com.arcadedb.grpc.ListSessionsResponse.sessions:type_name -> com.arcadedb.grpc.SessionInfo
-	12,  // 189: com.arcadedb.grpc.GrpcRecord.PropertiesEntry.value:type_name -> com.arcadedb.grpc.GrpcValue
-	12,  // 190: com.arcadedb.grpc.GrpcMap.EntriesEntry.value:type_name -> com.arcadedb.grpc.GrpcValue
-	12,  // 191: com.arcadedb.grpc.GrpcEmbedded.FieldsEntry.value:type_name -> com.arcadedb.grpc.GrpcValue
-	12,  // 192: com.arcadedb.grpc.StreamQueryRequest.ParametersEntry.value:type_name -> com.arcadedb.grpc.GrpcValue
-	24,  // 193: com.arcadedb.grpc.GrpcFacets.ResultsEntry.value:type_name -> com.arcadedb.grpc.GrpcFacetResult
-	12,  // 194: com.arcadedb.grpc.HybridSearchResponse.LegsEntry.value:type_name -> com.arcadedb.grpc.GrpcValue
-	12,  // 195: com.arcadedb.grpc.ExecuteCommandRequest.ParametersEntry.value:type_name -> com.arcadedb.grpc.GrpcValue
-	12,  // 196: com.arcadedb.grpc.ExecuteQueryRequest.ParametersEntry.value:type_name -> com.arcadedb.grpc.GrpcValue
-	12,  // 197: com.arcadedb.grpc.PropertiesUpdate.PropertiesEntry.value:type_name -> com.arcadedb.grpc.GrpcValue
-	12,  // 198: com.arcadedb.grpc.GraphBatchRecord.PropertiesEntry.value:type_name -> com.arcadedb.grpc.GrpcValue
-	12,  // 199: com.arcadedb.grpc.TimeSeriesPoint.TagsEntry.value:type_name -> com.arcadedb.grpc.GrpcValue
-	12,  // 200: com.arcadedb.grpc.TimeSeriesPoint.FieldsEntry.value:type_name -> com.arcadedb.grpc.GrpcValue
-	12,  // 201: com.arcadedb.grpc.TimeSeriesTagFilter.EqualsEntry.value:type_name -> com.arcadedb.grpc.GrpcValue
-	111, // 202: com.arcadedb.grpc.CreateUserRequest.DatabasesEntry.value:type_name -> com.arcadedb.grpc.UserGroups
-	111, // 203: com.arcadedb.grpc.UserInfo.DatabasesEntry.value:type_name -> com.arcadedb.grpc.UserGroups
-	111, // 204: com.arcadedb.grpc.UserDatabases.DatabasesEntry.value:type_name -> com.arcadedb.grpc.UserGroups
-	21,  // 205: com.arcadedb.grpc.ArcadeDbService.StreamQuery:input_type -> com.arcadedb.grpc.StreamQueryRequest
-	42,  // 206: com.arcadedb.grpc.ArcadeDbService.ExecuteCommand:input_type -> com.arcadedb.grpc.ExecuteCommandRequest
-	45,  // 207: com.arcadedb.grpc.ArcadeDbService.ExecuteQuery:input_type -> com.arcadedb.grpc.ExecuteQueryRequest
-	47,  // 208: com.arcadedb.grpc.ArcadeDbService.CreateRecord:input_type -> com.arcadedb.grpc.CreateRecordRequest
-	50,  // 209: com.arcadedb.grpc.ArcadeDbService.UpdateRecord:input_type -> com.arcadedb.grpc.UpdateRecordRequest
-	52,  // 210: com.arcadedb.grpc.ArcadeDbService.LookupByRid:input_type -> com.arcadedb.grpc.LookupByRidRequest
-	40,  // 211: com.arcadedb.grpc.ArcadeDbService.DeleteRecord:input_type -> com.arcadedb.grpc.DeleteRecordRequest
-	57,  // 212: com.arcadedb.grpc.ArcadeDbService.BulkInsert:input_type -> com.arcadedb.grpc.BulkInsertRequest
-	58,  // 213: com.arcadedb.grpc.ArcadeDbService.InsertStream:input_type -> com.arcadedb.grpc.InsertChunk
-	59,  // 214: com.arcadedb.grpc.ArcadeDbService.InsertBidirectional:input_type -> com.arcadedb.grpc.InsertRequest
-	34,  // 215: com.arcadedb.grpc.ArcadeDbService.BeginTransaction:input_type -> com.arcadedb.grpc.BeginTransactionRequest
-	36,  // 216: com.arcadedb.grpc.ArcadeDbService.CommitTransaction:input_type -> com.arcadedb.grpc.CommitTransactionRequest
-	38,  // 217: com.arcadedb.grpc.ArcadeDbService.RollbackTransaction:input_type -> com.arcadedb.grpc.RollbackTransactionRequest
-	68,  // 218: com.arcadedb.grpc.ArcadeDbService.GraphBatchLoad:input_type -> com.arcadedb.grpc.GraphBatchChunk
-	26,  // 219: com.arcadedb.grpc.ArcadeDbService.VectorSearch:input_type -> com.arcadedb.grpc.VectorSearchRequest
-	30,  // 220: com.arcadedb.grpc.ArcadeDbService.HybridSearch:input_type -> com.arcadedb.grpc.HybridSearchRequest
-	32,  // 221: com.arcadedb.grpc.ArcadeDbService.FullTextSearch:input_type -> com.arcadedb.grpc.FullTextSearchRequest
-	71,  // 222: com.arcadedb.grpc.ArcadeDbService.TimeSeriesWrite:input_type -> com.arcadedb.grpc.TimeSeriesWriteRequest
-	72,  // 223: com.arcadedb.grpc.ArcadeDbService.TimeSeriesWriteStream:input_type -> com.arcadedb.grpc.TimeSeriesWriteChunk
-	77,  // 224: com.arcadedb.grpc.ArcadeDbService.TimeSeriesQuery:input_type -> com.arcadedb.grpc.TimeSeriesQueryRequest
-	81,  // 225: com.arcadedb.grpc.ArcadeDbService.TimeSeriesLatest:input_type -> com.arcadedb.grpc.TimeSeriesLatestRequest
-	83,  // 226: com.arcadedb.grpc.ArcadeDbAdminService.Ping:input_type -> com.arcadedb.grpc.PingRequest
-	85,  // 227: com.arcadedb.grpc.ArcadeDbAdminService.GetServerInfo:input_type -> com.arcadedb.grpc.GetServerInfoRequest
-	87,  // 228: com.arcadedb.grpc.ArcadeDbAdminService.ListDatabases:input_type -> com.arcadedb.grpc.ListDatabasesRequest
-	89,  // 229: com.arcadedb.grpc.ArcadeDbAdminService.ExistsDatabase:input_type -> com.arcadedb.grpc.ExistsDatabaseRequest
-	91,  // 230: com.arcadedb.grpc.ArcadeDbAdminService.CreateDatabase:input_type -> com.arcadedb.grpc.CreateDatabaseRequest
-	93,  // 231: com.arcadedb.grpc.ArcadeDbAdminService.DropDatabase:input_type -> com.arcadedb.grpc.DropDatabaseRequest
-	101, // 232: com.arcadedb.grpc.ArcadeDbAdminService.OpenDatabase:input_type -> com.arcadedb.grpc.OpenDatabaseRequest
-	103, // 233: com.arcadedb.grpc.ArcadeDbAdminService.CloseDatabase:input_type -> com.arcadedb.grpc.CloseDatabaseRequest
-	105, // 234: com.arcadedb.grpc.ArcadeDbAdminService.AlignDatabase:input_type -> com.arcadedb.grpc.AlignDatabaseRequest
-	95,  // 235: com.arcadedb.grpc.ArcadeDbAdminService.GetDatabaseInfo:input_type -> com.arcadedb.grpc.GetDatabaseInfoRequest
-	170, // 236: com.arcadedb.grpc.ArcadeDbAdminService.GetProgress:input_type -> com.arcadedb.grpc.GetProgressRequest
-	97,  // 237: com.arcadedb.grpc.ArcadeDbAdminService.CreateUser:input_type -> com.arcadedb.grpc.CreateUserRequest
-	116, // 238: com.arcadedb.grpc.ArcadeDbAdminService.UpdateUser:input_type -> com.arcadedb.grpc.UpdateUserRequest
-	99,  // 239: com.arcadedb.grpc.ArcadeDbAdminService.DeleteUser:input_type -> com.arcadedb.grpc.DeleteUserRequest
-	113, // 240: com.arcadedb.grpc.ArcadeDbAdminService.ListUsers:input_type -> com.arcadedb.grpc.ListUsersRequest
-	118, // 241: com.arcadedb.grpc.ArcadeDbAdminService.ListGroups:input_type -> com.arcadedb.grpc.ListGroupsRequest
-	120, // 242: com.arcadedb.grpc.ArcadeDbAdminService.SaveGroup:input_type -> com.arcadedb.grpc.SaveGroupRequest
-	122, // 243: com.arcadedb.grpc.ArcadeDbAdminService.DeleteGroup:input_type -> com.arcadedb.grpc.DeleteGroupRequest
-	125, // 244: com.arcadedb.grpc.ArcadeDbAdminService.ListApiTokens:input_type -> com.arcadedb.grpc.ListApiTokensRequest
-	127, // 245: com.arcadedb.grpc.ArcadeDbAdminService.CreateApiToken:input_type -> com.arcadedb.grpc.CreateApiTokenRequest
-	129, // 246: com.arcadedb.grpc.ArcadeDbAdminService.DeleteApiToken:input_type -> com.arcadedb.grpc.DeleteApiTokenRequest
-	107, // 247: com.arcadedb.grpc.ArcadeDbAdminService.SetServerSetting:input_type -> com.arcadedb.grpc.SetServerSettingRequest
-	109, // 248: com.arcadedb.grpc.ArcadeDbAdminService.SetDatabaseSetting:input_type -> com.arcadedb.grpc.SetDatabaseSettingRequest
-	131, // 249: com.arcadedb.grpc.ArcadeDbAdminService.GetBackupConfig:input_type -> com.arcadedb.grpc.GetBackupConfigRequest
-	133, // 250: com.arcadedb.grpc.ArcadeDbAdminService.SetBackupConfig:input_type -> com.arcadedb.grpc.SetBackupConfigRequest
-	136, // 251: com.arcadedb.grpc.ArcadeDbAdminService.ListBackups:input_type -> com.arcadedb.grpc.ListBackupsRequest
-	138, // 252: com.arcadedb.grpc.ArcadeDbAdminService.TriggerBackup:input_type -> com.arcadedb.grpc.TriggerBackupRequest
-	140, // 253: com.arcadedb.grpc.ArcadeDbAdminService.DeleteBackup:input_type -> com.arcadedb.grpc.DeleteBackupRequest
-	142, // 254: com.arcadedb.grpc.ArcadeDbAdminService.ProfilerStart:input_type -> com.arcadedb.grpc.ProfilerStartRequest
-	143, // 255: com.arcadedb.grpc.ArcadeDbAdminService.ProfilerStop:input_type -> com.arcadedb.grpc.ProfilerStopRequest
-	144, // 256: com.arcadedb.grpc.ArcadeDbAdminService.ProfilerReset:input_type -> com.arcadedb.grpc.ProfilerResetRequest
-	145, // 257: com.arcadedb.grpc.ArcadeDbAdminService.ProfilerResults:input_type -> com.arcadedb.grpc.ProfilerResultsRequest
-	146, // 258: com.arcadedb.grpc.ArcadeDbAdminService.ProfilerList:input_type -> com.arcadedb.grpc.ProfilerListRequest
-	147, // 259: com.arcadedb.grpc.ArcadeDbAdminService.ProfilerLoad:input_type -> com.arcadedb.grpc.ProfilerLoadRequest
-	152, // 260: com.arcadedb.grpc.ArcadeDbAdminService.RestoreBackup:input_type -> com.arcadedb.grpc.RestoreBackupRequest
-	153, // 261: com.arcadedb.grpc.ArcadeDbAdminService.RestoreDatabase:input_type -> com.arcadedb.grpc.RestoreDatabaseRequest
-	154, // 262: com.arcadedb.grpc.ArcadeDbAdminService.ImportDatabase:input_type -> com.arcadedb.grpc.ImportDatabaseRequest
-	157, // 263: com.arcadedb.grpc.ArcadeDbAdminService.GetServerEvents:input_type -> com.arcadedb.grpc.GetServerEventsRequest
-	159, // 264: com.arcadedb.grpc.ArcadeDbAdminService.Shutdown:input_type -> com.arcadedb.grpc.ShutdownRequest
-	161, // 265: com.arcadedb.grpc.ArcadeDbAdminService.DisconnectCluster:input_type -> com.arcadedb.grpc.DisconnectClusterRequest
-	163, // 266: com.arcadedb.grpc.ArcadeDbAdminService.ConnectCluster:input_type -> com.arcadedb.grpc.ConnectClusterRequest
-	165, // 267: com.arcadedb.grpc.ArcadeDbAdminService.AcceptDivergedDatabase:input_type -> com.arcadedb.grpc.AcceptDivergedDatabaseRequest
-	167, // 268: com.arcadedb.grpc.ArcadeDbAdminService.AcceptStaleSnapshot:input_type -> com.arcadedb.grpc.AcceptStaleSnapshotRequest
-	173, // 269: com.arcadedb.grpc.ArcadeDbAdminService.ListSessions:input_type -> com.arcadedb.grpc.ListSessionsRequest
-	175, // 270: com.arcadedb.grpc.ArcadeDbAdminService.Health:input_type -> com.arcadedb.grpc.HealthRequest
-	177, // 271: com.arcadedb.grpc.ArcadeDbAdminService.Ready:input_type -> com.arcadedb.grpc.ReadyRequest
-	22,  // 272: com.arcadedb.grpc.ArcadeDbService.StreamQuery:output_type -> com.arcadedb.grpc.QueryResult
-	43,  // 273: com.arcadedb.grpc.ArcadeDbService.ExecuteCommand:output_type -> com.arcadedb.grpc.ExecuteCommandResponse
-	46,  // 274: com.arcadedb.grpc.ArcadeDbService.ExecuteQuery:output_type -> com.arcadedb.grpc.ExecuteQueryResponse
-	48,  // 275: com.arcadedb.grpc.ArcadeDbService.CreateRecord:output_type -> com.arcadedb.grpc.CreateRecordResponse
-	51,  // 276: com.arcadedb.grpc.ArcadeDbService.UpdateRecord:output_type -> com.arcadedb.grpc.UpdateRecordResponse
-	53,  // 277: com.arcadedb.grpc.ArcadeDbService.LookupByRid:output_type -> com.arcadedb.grpc.LookupByRidResponse
-	41,  // 278: com.arcadedb.grpc.ArcadeDbService.DeleteRecord:output_type -> com.arcadedb.grpc.DeleteRecordResponse
-	55,  // 279: com.arcadedb.grpc.ArcadeDbService.BulkInsert:output_type -> com.arcadedb.grpc.InsertSummary
-	55,  // 280: com.arcadedb.grpc.ArcadeDbService.InsertStream:output_type -> com.arcadedb.grpc.InsertSummary
-	62,  // 281: com.arcadedb.grpc.ArcadeDbService.InsertBidirectional:output_type -> com.arcadedb.grpc.InsertResponse
-	35,  // 282: com.arcadedb.grpc.ArcadeDbService.BeginTransaction:output_type -> com.arcadedb.grpc.BeginTransactionResponse
-	37,  // 283: com.arcadedb.grpc.ArcadeDbService.CommitTransaction:output_type -> com.arcadedb.grpc.CommitTransactionResponse
-	39,  // 284: com.arcadedb.grpc.ArcadeDbService.RollbackTransaction:output_type -> com.arcadedb.grpc.RollbackTransactionResponse
-	69,  // 285: com.arcadedb.grpc.ArcadeDbService.GraphBatchLoad:output_type -> com.arcadedb.grpc.GraphBatchResult
-	28,  // 286: com.arcadedb.grpc.ArcadeDbService.VectorSearch:output_type -> com.arcadedb.grpc.VectorSearchResponse
-	31,  // 287: com.arcadedb.grpc.ArcadeDbService.HybridSearch:output_type -> com.arcadedb.grpc.HybridSearchResponse
-	33,  // 288: com.arcadedb.grpc.ArcadeDbService.FullTextSearch:output_type -> com.arcadedb.grpc.FullTextSearchResponse
-	73,  // 289: com.arcadedb.grpc.ArcadeDbService.TimeSeriesWrite:output_type -> com.arcadedb.grpc.TimeSeriesWriteSummary
-	73,  // 290: com.arcadedb.grpc.ArcadeDbService.TimeSeriesWriteStream:output_type -> com.arcadedb.grpc.TimeSeriesWriteSummary
-	80,  // 291: com.arcadedb.grpc.ArcadeDbService.TimeSeriesQuery:output_type -> com.arcadedb.grpc.TimeSeriesQueryResult
-	82,  // 292: com.arcadedb.grpc.ArcadeDbService.TimeSeriesLatest:output_type -> com.arcadedb.grpc.TimeSeriesLatestResponse
-	84,  // 293: com.arcadedb.grpc.ArcadeDbAdminService.Ping:output_type -> com.arcadedb.grpc.PingResponse
-	86,  // 294: com.arcadedb.grpc.ArcadeDbAdminService.GetServerInfo:output_type -> com.arcadedb.grpc.GetServerInfoResponse
-	88,  // 295: com.arcadedb.grpc.ArcadeDbAdminService.ListDatabases:output_type -> com.arcadedb.grpc.ListDatabasesResponse
-	90,  // 296: com.arcadedb.grpc.ArcadeDbAdminService.ExistsDatabase:output_type -> com.arcadedb.grpc.ExistsDatabaseResponse
-	92,  // 297: com.arcadedb.grpc.ArcadeDbAdminService.CreateDatabase:output_type -> com.arcadedb.grpc.CreateDatabaseResponse
-	94,  // 298: com.arcadedb.grpc.ArcadeDbAdminService.DropDatabase:output_type -> com.arcadedb.grpc.DropDatabaseResponse
-	102, // 299: com.arcadedb.grpc.ArcadeDbAdminService.OpenDatabase:output_type -> com.arcadedb.grpc.OpenDatabaseResponse
-	104, // 300: com.arcadedb.grpc.ArcadeDbAdminService.CloseDatabase:output_type -> com.arcadedb.grpc.CloseDatabaseResponse
-	106, // 301: com.arcadedb.grpc.ArcadeDbAdminService.AlignDatabase:output_type -> com.arcadedb.grpc.AlignDatabaseResponse
-	96,  // 302: com.arcadedb.grpc.ArcadeDbAdminService.GetDatabaseInfo:output_type -> com.arcadedb.grpc.GetDatabaseInfoResponse
-	171, // 303: com.arcadedb.grpc.ArcadeDbAdminService.GetProgress:output_type -> com.arcadedb.grpc.GetProgressResponse
-	98,  // 304: com.arcadedb.grpc.ArcadeDbAdminService.CreateUser:output_type -> com.arcadedb.grpc.CreateUserResponse
-	117, // 305: com.arcadedb.grpc.ArcadeDbAdminService.UpdateUser:output_type -> com.arcadedb.grpc.UpdateUserResponse
-	100, // 306: com.arcadedb.grpc.ArcadeDbAdminService.DeleteUser:output_type -> com.arcadedb.grpc.DeleteUserResponse
-	114, // 307: com.arcadedb.grpc.ArcadeDbAdminService.ListUsers:output_type -> com.arcadedb.grpc.ListUsersResponse
-	119, // 308: com.arcadedb.grpc.ArcadeDbAdminService.ListGroups:output_type -> com.arcadedb.grpc.ListGroupsResponse
-	121, // 309: com.arcadedb.grpc.ArcadeDbAdminService.SaveGroup:output_type -> com.arcadedb.grpc.SaveGroupResponse
-	123, // 310: com.arcadedb.grpc.ArcadeDbAdminService.DeleteGroup:output_type -> com.arcadedb.grpc.DeleteGroupResponse
-	126, // 311: com.arcadedb.grpc.ArcadeDbAdminService.ListApiTokens:output_type -> com.arcadedb.grpc.ListApiTokensResponse
-	128, // 312: com.arcadedb.grpc.ArcadeDbAdminService.CreateApiToken:output_type -> com.arcadedb.grpc.CreateApiTokenResponse
-	130, // 313: com.arcadedb.grpc.ArcadeDbAdminService.DeleteApiToken:output_type -> com.arcadedb.grpc.DeleteApiTokenResponse
-	108, // 314: com.arcadedb.grpc.ArcadeDbAdminService.SetServerSetting:output_type -> com.arcadedb.grpc.SetServerSettingResponse
-	110, // 315: com.arcadedb.grpc.ArcadeDbAdminService.SetDatabaseSetting:output_type -> com.arcadedb.grpc.SetDatabaseSettingResponse
-	132, // 316: com.arcadedb.grpc.ArcadeDbAdminService.GetBackupConfig:output_type -> com.arcadedb.grpc.GetBackupConfigResponse
-	134, // 317: com.arcadedb.grpc.ArcadeDbAdminService.SetBackupConfig:output_type -> com.arcadedb.grpc.SetBackupConfigResponse
-	137, // 318: com.arcadedb.grpc.ArcadeDbAdminService.ListBackups:output_type -> com.arcadedb.grpc.ListBackupsResponse
-	139, // 319: com.arcadedb.grpc.ArcadeDbAdminService.TriggerBackup:output_type -> com.arcadedb.grpc.TriggerBackupResponse
-	141, // 320: com.arcadedb.grpc.ArcadeDbAdminService.DeleteBackup:output_type -> com.arcadedb.grpc.DeleteBackupResponse
-	148, // 321: com.arcadedb.grpc.ArcadeDbAdminService.ProfilerStart:output_type -> com.arcadedb.grpc.ProfilerStateResponse
-	149, // 322: com.arcadedb.grpc.ArcadeDbAdminService.ProfilerStop:output_type -> com.arcadedb.grpc.ProfilerDocumentResponse
-	148, // 323: com.arcadedb.grpc.ArcadeDbAdminService.ProfilerReset:output_type -> com.arcadedb.grpc.ProfilerStateResponse
-	149, // 324: com.arcadedb.grpc.ArcadeDbAdminService.ProfilerResults:output_type -> com.arcadedb.grpc.ProfilerDocumentResponse
-	151, // 325: com.arcadedb.grpc.ArcadeDbAdminService.ProfilerList:output_type -> com.arcadedb.grpc.ProfilerListResponse
-	149, // 326: com.arcadedb.grpc.ArcadeDbAdminService.ProfilerLoad:output_type -> com.arcadedb.grpc.ProfilerDocumentResponse
-	155, // 327: com.arcadedb.grpc.ArcadeDbAdminService.RestoreBackup:output_type -> com.arcadedb.grpc.RestoreProgress
-	155, // 328: com.arcadedb.grpc.ArcadeDbAdminService.RestoreDatabase:output_type -> com.arcadedb.grpc.RestoreProgress
-	156, // 329: com.arcadedb.grpc.ArcadeDbAdminService.ImportDatabase:output_type -> com.arcadedb.grpc.ImportProgress
-	158, // 330: com.arcadedb.grpc.ArcadeDbAdminService.GetServerEvents:output_type -> com.arcadedb.grpc.GetServerEventsResponse
-	160, // 331: com.arcadedb.grpc.ArcadeDbAdminService.Shutdown:output_type -> com.arcadedb.grpc.ShutdownResponse
-	162, // 332: com.arcadedb.grpc.ArcadeDbAdminService.DisconnectCluster:output_type -> com.arcadedb.grpc.DisconnectClusterResponse
-	164, // 333: com.arcadedb.grpc.ArcadeDbAdminService.ConnectCluster:output_type -> com.arcadedb.grpc.ConnectClusterResponse
-	166, // 334: com.arcadedb.grpc.ArcadeDbAdminService.AcceptDivergedDatabase:output_type -> com.arcadedb.grpc.AcceptDivergedDatabaseResponse
-	168, // 335: com.arcadedb.grpc.ArcadeDbAdminService.AcceptStaleSnapshot:output_type -> com.arcadedb.grpc.AcceptStaleSnapshotResponse
-	174, // 336: com.arcadedb.grpc.ArcadeDbAdminService.ListSessions:output_type -> com.arcadedb.grpc.ListSessionsResponse
-	176, // 337: com.arcadedb.grpc.ArcadeDbAdminService.Health:output_type -> com.arcadedb.grpc.HealthResponse
-	178, // 338: com.arcadedb.grpc.ArcadeDbAdminService.Ready:output_type -> com.arcadedb.grpc.ReadyResponse
-	272, // [272:339] is the sub-list for method output_type
-	205, // [205:272] is the sub-list for method input_type
-	205, // [205:205] is the sub-list for extension type_name
-	205, // [205:205] is the sub-list for extension extendee
-	0,   // [0:205] is the sub-list for field type_name
+	8,   // 162: com.arcadedb.grpc.ExportSecurityRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
+	8,   // 163: com.arcadedb.grpc.ImportSecurityRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
+	8,   // 164: com.arcadedb.grpc.DeleteApiTokenRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
+	8,   // 165: com.arcadedb.grpc.GetBackupConfigRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
+	8,   // 166: com.arcadedb.grpc.SetBackupConfigRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
+	8,   // 167: com.arcadedb.grpc.ListBackupsRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
+	139, // 168: com.arcadedb.grpc.ListBackupsResponse.backups:type_name -> com.arcadedb.grpc.BackupInfo
+	8,   // 169: com.arcadedb.grpc.TriggerBackupRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
+	8,   // 170: com.arcadedb.grpc.DeleteBackupRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
+	8,   // 171: com.arcadedb.grpc.ProfilerStartRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
+	8,   // 172: com.arcadedb.grpc.ProfilerStopRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
+	8,   // 173: com.arcadedb.grpc.ProfilerResetRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
+	8,   // 174: com.arcadedb.grpc.ProfilerResultsRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
+	8,   // 175: com.arcadedb.grpc.ProfilerListRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
+	8,   // 176: com.arcadedb.grpc.ProfilerLoadRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
+	154, // 177: com.arcadedb.grpc.ProfilerListResponse.runs:type_name -> com.arcadedb.grpc.ProfilerRunInfo
+	8,   // 178: com.arcadedb.grpc.RestoreBackupRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
+	8,   // 179: com.arcadedb.grpc.RestoreDatabaseRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
+	8,   // 180: com.arcadedb.grpc.ImportDatabaseRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
+	8,   // 181: com.arcadedb.grpc.GetServerEventsRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
+	8,   // 182: com.arcadedb.grpc.ShutdownRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
+	8,   // 183: com.arcadedb.grpc.DisconnectClusterRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
+	8,   // 184: com.arcadedb.grpc.ConnectClusterRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
+	8,   // 185: com.arcadedb.grpc.AcceptDivergedDatabaseRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
+	8,   // 186: com.arcadedb.grpc.AcceptStaleSnapshotRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
+	8,   // 187: com.arcadedb.grpc.GetProgressRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
+	173, // 188: com.arcadedb.grpc.GetProgressResponse.operations:type_name -> com.arcadedb.grpc.OperationProgressInfo
+	8,   // 189: com.arcadedb.grpc.ListSessionsRequest.credentials:type_name -> com.arcadedb.grpc.DatabaseCredentials
+	176, // 190: com.arcadedb.grpc.ListSessionsResponse.sessions:type_name -> com.arcadedb.grpc.SessionInfo
+	12,  // 191: com.arcadedb.grpc.GrpcRecord.PropertiesEntry.value:type_name -> com.arcadedb.grpc.GrpcValue
+	12,  // 192: com.arcadedb.grpc.GrpcMap.EntriesEntry.value:type_name -> com.arcadedb.grpc.GrpcValue
+	12,  // 193: com.arcadedb.grpc.GrpcEmbedded.FieldsEntry.value:type_name -> com.arcadedb.grpc.GrpcValue
+	12,  // 194: com.arcadedb.grpc.StreamQueryRequest.ParametersEntry.value:type_name -> com.arcadedb.grpc.GrpcValue
+	24,  // 195: com.arcadedb.grpc.GrpcFacets.ResultsEntry.value:type_name -> com.arcadedb.grpc.GrpcFacetResult
+	12,  // 196: com.arcadedb.grpc.HybridSearchResponse.LegsEntry.value:type_name -> com.arcadedb.grpc.GrpcValue
+	12,  // 197: com.arcadedb.grpc.ExecuteCommandRequest.ParametersEntry.value:type_name -> com.arcadedb.grpc.GrpcValue
+	12,  // 198: com.arcadedb.grpc.ExecuteQueryRequest.ParametersEntry.value:type_name -> com.arcadedb.grpc.GrpcValue
+	12,  // 199: com.arcadedb.grpc.PropertiesUpdate.PropertiesEntry.value:type_name -> com.arcadedb.grpc.GrpcValue
+	12,  // 200: com.arcadedb.grpc.GraphBatchRecord.PropertiesEntry.value:type_name -> com.arcadedb.grpc.GrpcValue
+	12,  // 201: com.arcadedb.grpc.TimeSeriesPoint.TagsEntry.value:type_name -> com.arcadedb.grpc.GrpcValue
+	12,  // 202: com.arcadedb.grpc.TimeSeriesPoint.FieldsEntry.value:type_name -> com.arcadedb.grpc.GrpcValue
+	12,  // 203: com.arcadedb.grpc.TimeSeriesTagFilter.EqualsEntry.value:type_name -> com.arcadedb.grpc.GrpcValue
+	111, // 204: com.arcadedb.grpc.CreateUserRequest.DatabasesEntry.value:type_name -> com.arcadedb.grpc.UserGroups
+	111, // 205: com.arcadedb.grpc.UserInfo.DatabasesEntry.value:type_name -> com.arcadedb.grpc.UserGroups
+	111, // 206: com.arcadedb.grpc.UserDatabases.DatabasesEntry.value:type_name -> com.arcadedb.grpc.UserGroups
+	21,  // 207: com.arcadedb.grpc.ArcadeDbService.StreamQuery:input_type -> com.arcadedb.grpc.StreamQueryRequest
+	42,  // 208: com.arcadedb.grpc.ArcadeDbService.ExecuteCommand:input_type -> com.arcadedb.grpc.ExecuteCommandRequest
+	45,  // 209: com.arcadedb.grpc.ArcadeDbService.ExecuteQuery:input_type -> com.arcadedb.grpc.ExecuteQueryRequest
+	47,  // 210: com.arcadedb.grpc.ArcadeDbService.CreateRecord:input_type -> com.arcadedb.grpc.CreateRecordRequest
+	50,  // 211: com.arcadedb.grpc.ArcadeDbService.UpdateRecord:input_type -> com.arcadedb.grpc.UpdateRecordRequest
+	52,  // 212: com.arcadedb.grpc.ArcadeDbService.LookupByRid:input_type -> com.arcadedb.grpc.LookupByRidRequest
+	40,  // 213: com.arcadedb.grpc.ArcadeDbService.DeleteRecord:input_type -> com.arcadedb.grpc.DeleteRecordRequest
+	57,  // 214: com.arcadedb.grpc.ArcadeDbService.BulkInsert:input_type -> com.arcadedb.grpc.BulkInsertRequest
+	58,  // 215: com.arcadedb.grpc.ArcadeDbService.InsertStream:input_type -> com.arcadedb.grpc.InsertChunk
+	59,  // 216: com.arcadedb.grpc.ArcadeDbService.InsertBidirectional:input_type -> com.arcadedb.grpc.InsertRequest
+	34,  // 217: com.arcadedb.grpc.ArcadeDbService.BeginTransaction:input_type -> com.arcadedb.grpc.BeginTransactionRequest
+	36,  // 218: com.arcadedb.grpc.ArcadeDbService.CommitTransaction:input_type -> com.arcadedb.grpc.CommitTransactionRequest
+	38,  // 219: com.arcadedb.grpc.ArcadeDbService.RollbackTransaction:input_type -> com.arcadedb.grpc.RollbackTransactionRequest
+	68,  // 220: com.arcadedb.grpc.ArcadeDbService.GraphBatchLoad:input_type -> com.arcadedb.grpc.GraphBatchChunk
+	26,  // 221: com.arcadedb.grpc.ArcadeDbService.VectorSearch:input_type -> com.arcadedb.grpc.VectorSearchRequest
+	30,  // 222: com.arcadedb.grpc.ArcadeDbService.HybridSearch:input_type -> com.arcadedb.grpc.HybridSearchRequest
+	32,  // 223: com.arcadedb.grpc.ArcadeDbService.FullTextSearch:input_type -> com.arcadedb.grpc.FullTextSearchRequest
+	71,  // 224: com.arcadedb.grpc.ArcadeDbService.TimeSeriesWrite:input_type -> com.arcadedb.grpc.TimeSeriesWriteRequest
+	72,  // 225: com.arcadedb.grpc.ArcadeDbService.TimeSeriesWriteStream:input_type -> com.arcadedb.grpc.TimeSeriesWriteChunk
+	77,  // 226: com.arcadedb.grpc.ArcadeDbService.TimeSeriesQuery:input_type -> com.arcadedb.grpc.TimeSeriesQueryRequest
+	81,  // 227: com.arcadedb.grpc.ArcadeDbService.TimeSeriesLatest:input_type -> com.arcadedb.grpc.TimeSeriesLatestRequest
+	83,  // 228: com.arcadedb.grpc.ArcadeDbAdminService.Ping:input_type -> com.arcadedb.grpc.PingRequest
+	85,  // 229: com.arcadedb.grpc.ArcadeDbAdminService.GetServerInfo:input_type -> com.arcadedb.grpc.GetServerInfoRequest
+	87,  // 230: com.arcadedb.grpc.ArcadeDbAdminService.ListDatabases:input_type -> com.arcadedb.grpc.ListDatabasesRequest
+	89,  // 231: com.arcadedb.grpc.ArcadeDbAdminService.ExistsDatabase:input_type -> com.arcadedb.grpc.ExistsDatabaseRequest
+	91,  // 232: com.arcadedb.grpc.ArcadeDbAdminService.CreateDatabase:input_type -> com.arcadedb.grpc.CreateDatabaseRequest
+	93,  // 233: com.arcadedb.grpc.ArcadeDbAdminService.DropDatabase:input_type -> com.arcadedb.grpc.DropDatabaseRequest
+	101, // 234: com.arcadedb.grpc.ArcadeDbAdminService.OpenDatabase:input_type -> com.arcadedb.grpc.OpenDatabaseRequest
+	103, // 235: com.arcadedb.grpc.ArcadeDbAdminService.CloseDatabase:input_type -> com.arcadedb.grpc.CloseDatabaseRequest
+	105, // 236: com.arcadedb.grpc.ArcadeDbAdminService.AlignDatabase:input_type -> com.arcadedb.grpc.AlignDatabaseRequest
+	95,  // 237: com.arcadedb.grpc.ArcadeDbAdminService.GetDatabaseInfo:input_type -> com.arcadedb.grpc.GetDatabaseInfoRequest
+	174, // 238: com.arcadedb.grpc.ArcadeDbAdminService.GetProgress:input_type -> com.arcadedb.grpc.GetProgressRequest
+	97,  // 239: com.arcadedb.grpc.ArcadeDbAdminService.CreateUser:input_type -> com.arcadedb.grpc.CreateUserRequest
+	116, // 240: com.arcadedb.grpc.ArcadeDbAdminService.UpdateUser:input_type -> com.arcadedb.grpc.UpdateUserRequest
+	99,  // 241: com.arcadedb.grpc.ArcadeDbAdminService.DeleteUser:input_type -> com.arcadedb.grpc.DeleteUserRequest
+	113, // 242: com.arcadedb.grpc.ArcadeDbAdminService.ListUsers:input_type -> com.arcadedb.grpc.ListUsersRequest
+	118, // 243: com.arcadedb.grpc.ArcadeDbAdminService.ListGroups:input_type -> com.arcadedb.grpc.ListGroupsRequest
+	120, // 244: com.arcadedb.grpc.ArcadeDbAdminService.SaveGroup:input_type -> com.arcadedb.grpc.SaveGroupRequest
+	122, // 245: com.arcadedb.grpc.ArcadeDbAdminService.DeleteGroup:input_type -> com.arcadedb.grpc.DeleteGroupRequest
+	125, // 246: com.arcadedb.grpc.ArcadeDbAdminService.ListApiTokens:input_type -> com.arcadedb.grpc.ListApiTokensRequest
+	127, // 247: com.arcadedb.grpc.ArcadeDbAdminService.CreateApiToken:input_type -> com.arcadedb.grpc.CreateApiTokenRequest
+	133, // 248: com.arcadedb.grpc.ArcadeDbAdminService.DeleteApiToken:input_type -> com.arcadedb.grpc.DeleteApiTokenRequest
+	129, // 249: com.arcadedb.grpc.ArcadeDbAdminService.ExportSecurity:input_type -> com.arcadedb.grpc.ExportSecurityRequest
+	131, // 250: com.arcadedb.grpc.ArcadeDbAdminService.ImportSecurity:input_type -> com.arcadedb.grpc.ImportSecurityRequest
+	107, // 251: com.arcadedb.grpc.ArcadeDbAdminService.SetServerSetting:input_type -> com.arcadedb.grpc.SetServerSettingRequest
+	109, // 252: com.arcadedb.grpc.ArcadeDbAdminService.SetDatabaseSetting:input_type -> com.arcadedb.grpc.SetDatabaseSettingRequest
+	135, // 253: com.arcadedb.grpc.ArcadeDbAdminService.GetBackupConfig:input_type -> com.arcadedb.grpc.GetBackupConfigRequest
+	137, // 254: com.arcadedb.grpc.ArcadeDbAdminService.SetBackupConfig:input_type -> com.arcadedb.grpc.SetBackupConfigRequest
+	140, // 255: com.arcadedb.grpc.ArcadeDbAdminService.ListBackups:input_type -> com.arcadedb.grpc.ListBackupsRequest
+	142, // 256: com.arcadedb.grpc.ArcadeDbAdminService.TriggerBackup:input_type -> com.arcadedb.grpc.TriggerBackupRequest
+	144, // 257: com.arcadedb.grpc.ArcadeDbAdminService.DeleteBackup:input_type -> com.arcadedb.grpc.DeleteBackupRequest
+	146, // 258: com.arcadedb.grpc.ArcadeDbAdminService.ProfilerStart:input_type -> com.arcadedb.grpc.ProfilerStartRequest
+	147, // 259: com.arcadedb.grpc.ArcadeDbAdminService.ProfilerStop:input_type -> com.arcadedb.grpc.ProfilerStopRequest
+	148, // 260: com.arcadedb.grpc.ArcadeDbAdminService.ProfilerReset:input_type -> com.arcadedb.grpc.ProfilerResetRequest
+	149, // 261: com.arcadedb.grpc.ArcadeDbAdminService.ProfilerResults:input_type -> com.arcadedb.grpc.ProfilerResultsRequest
+	150, // 262: com.arcadedb.grpc.ArcadeDbAdminService.ProfilerList:input_type -> com.arcadedb.grpc.ProfilerListRequest
+	151, // 263: com.arcadedb.grpc.ArcadeDbAdminService.ProfilerLoad:input_type -> com.arcadedb.grpc.ProfilerLoadRequest
+	156, // 264: com.arcadedb.grpc.ArcadeDbAdminService.RestoreBackup:input_type -> com.arcadedb.grpc.RestoreBackupRequest
+	157, // 265: com.arcadedb.grpc.ArcadeDbAdminService.RestoreDatabase:input_type -> com.arcadedb.grpc.RestoreDatabaseRequest
+	158, // 266: com.arcadedb.grpc.ArcadeDbAdminService.ImportDatabase:input_type -> com.arcadedb.grpc.ImportDatabaseRequest
+	161, // 267: com.arcadedb.grpc.ArcadeDbAdminService.GetServerEvents:input_type -> com.arcadedb.grpc.GetServerEventsRequest
+	163, // 268: com.arcadedb.grpc.ArcadeDbAdminService.Shutdown:input_type -> com.arcadedb.grpc.ShutdownRequest
+	165, // 269: com.arcadedb.grpc.ArcadeDbAdminService.DisconnectCluster:input_type -> com.arcadedb.grpc.DisconnectClusterRequest
+	167, // 270: com.arcadedb.grpc.ArcadeDbAdminService.ConnectCluster:input_type -> com.arcadedb.grpc.ConnectClusterRequest
+	169, // 271: com.arcadedb.grpc.ArcadeDbAdminService.AcceptDivergedDatabase:input_type -> com.arcadedb.grpc.AcceptDivergedDatabaseRequest
+	171, // 272: com.arcadedb.grpc.ArcadeDbAdminService.AcceptStaleSnapshot:input_type -> com.arcadedb.grpc.AcceptStaleSnapshotRequest
+	177, // 273: com.arcadedb.grpc.ArcadeDbAdminService.ListSessions:input_type -> com.arcadedb.grpc.ListSessionsRequest
+	179, // 274: com.arcadedb.grpc.ArcadeDbAdminService.Health:input_type -> com.arcadedb.grpc.HealthRequest
+	181, // 275: com.arcadedb.grpc.ArcadeDbAdminService.Ready:input_type -> com.arcadedb.grpc.ReadyRequest
+	22,  // 276: com.arcadedb.grpc.ArcadeDbService.StreamQuery:output_type -> com.arcadedb.grpc.QueryResult
+	43,  // 277: com.arcadedb.grpc.ArcadeDbService.ExecuteCommand:output_type -> com.arcadedb.grpc.ExecuteCommandResponse
+	46,  // 278: com.arcadedb.grpc.ArcadeDbService.ExecuteQuery:output_type -> com.arcadedb.grpc.ExecuteQueryResponse
+	48,  // 279: com.arcadedb.grpc.ArcadeDbService.CreateRecord:output_type -> com.arcadedb.grpc.CreateRecordResponse
+	51,  // 280: com.arcadedb.grpc.ArcadeDbService.UpdateRecord:output_type -> com.arcadedb.grpc.UpdateRecordResponse
+	53,  // 281: com.arcadedb.grpc.ArcadeDbService.LookupByRid:output_type -> com.arcadedb.grpc.LookupByRidResponse
+	41,  // 282: com.arcadedb.grpc.ArcadeDbService.DeleteRecord:output_type -> com.arcadedb.grpc.DeleteRecordResponse
+	55,  // 283: com.arcadedb.grpc.ArcadeDbService.BulkInsert:output_type -> com.arcadedb.grpc.InsertSummary
+	55,  // 284: com.arcadedb.grpc.ArcadeDbService.InsertStream:output_type -> com.arcadedb.grpc.InsertSummary
+	62,  // 285: com.arcadedb.grpc.ArcadeDbService.InsertBidirectional:output_type -> com.arcadedb.grpc.InsertResponse
+	35,  // 286: com.arcadedb.grpc.ArcadeDbService.BeginTransaction:output_type -> com.arcadedb.grpc.BeginTransactionResponse
+	37,  // 287: com.arcadedb.grpc.ArcadeDbService.CommitTransaction:output_type -> com.arcadedb.grpc.CommitTransactionResponse
+	39,  // 288: com.arcadedb.grpc.ArcadeDbService.RollbackTransaction:output_type -> com.arcadedb.grpc.RollbackTransactionResponse
+	69,  // 289: com.arcadedb.grpc.ArcadeDbService.GraphBatchLoad:output_type -> com.arcadedb.grpc.GraphBatchResult
+	28,  // 290: com.arcadedb.grpc.ArcadeDbService.VectorSearch:output_type -> com.arcadedb.grpc.VectorSearchResponse
+	31,  // 291: com.arcadedb.grpc.ArcadeDbService.HybridSearch:output_type -> com.arcadedb.grpc.HybridSearchResponse
+	33,  // 292: com.arcadedb.grpc.ArcadeDbService.FullTextSearch:output_type -> com.arcadedb.grpc.FullTextSearchResponse
+	73,  // 293: com.arcadedb.grpc.ArcadeDbService.TimeSeriesWrite:output_type -> com.arcadedb.grpc.TimeSeriesWriteSummary
+	73,  // 294: com.arcadedb.grpc.ArcadeDbService.TimeSeriesWriteStream:output_type -> com.arcadedb.grpc.TimeSeriesWriteSummary
+	80,  // 295: com.arcadedb.grpc.ArcadeDbService.TimeSeriesQuery:output_type -> com.arcadedb.grpc.TimeSeriesQueryResult
+	82,  // 296: com.arcadedb.grpc.ArcadeDbService.TimeSeriesLatest:output_type -> com.arcadedb.grpc.TimeSeriesLatestResponse
+	84,  // 297: com.arcadedb.grpc.ArcadeDbAdminService.Ping:output_type -> com.arcadedb.grpc.PingResponse
+	86,  // 298: com.arcadedb.grpc.ArcadeDbAdminService.GetServerInfo:output_type -> com.arcadedb.grpc.GetServerInfoResponse
+	88,  // 299: com.arcadedb.grpc.ArcadeDbAdminService.ListDatabases:output_type -> com.arcadedb.grpc.ListDatabasesResponse
+	90,  // 300: com.arcadedb.grpc.ArcadeDbAdminService.ExistsDatabase:output_type -> com.arcadedb.grpc.ExistsDatabaseResponse
+	92,  // 301: com.arcadedb.grpc.ArcadeDbAdminService.CreateDatabase:output_type -> com.arcadedb.grpc.CreateDatabaseResponse
+	94,  // 302: com.arcadedb.grpc.ArcadeDbAdminService.DropDatabase:output_type -> com.arcadedb.grpc.DropDatabaseResponse
+	102, // 303: com.arcadedb.grpc.ArcadeDbAdminService.OpenDatabase:output_type -> com.arcadedb.grpc.OpenDatabaseResponse
+	104, // 304: com.arcadedb.grpc.ArcadeDbAdminService.CloseDatabase:output_type -> com.arcadedb.grpc.CloseDatabaseResponse
+	106, // 305: com.arcadedb.grpc.ArcadeDbAdminService.AlignDatabase:output_type -> com.arcadedb.grpc.AlignDatabaseResponse
+	96,  // 306: com.arcadedb.grpc.ArcadeDbAdminService.GetDatabaseInfo:output_type -> com.arcadedb.grpc.GetDatabaseInfoResponse
+	175, // 307: com.arcadedb.grpc.ArcadeDbAdminService.GetProgress:output_type -> com.arcadedb.grpc.GetProgressResponse
+	98,  // 308: com.arcadedb.grpc.ArcadeDbAdminService.CreateUser:output_type -> com.arcadedb.grpc.CreateUserResponse
+	117, // 309: com.arcadedb.grpc.ArcadeDbAdminService.UpdateUser:output_type -> com.arcadedb.grpc.UpdateUserResponse
+	100, // 310: com.arcadedb.grpc.ArcadeDbAdminService.DeleteUser:output_type -> com.arcadedb.grpc.DeleteUserResponse
+	114, // 311: com.arcadedb.grpc.ArcadeDbAdminService.ListUsers:output_type -> com.arcadedb.grpc.ListUsersResponse
+	119, // 312: com.arcadedb.grpc.ArcadeDbAdminService.ListGroups:output_type -> com.arcadedb.grpc.ListGroupsResponse
+	121, // 313: com.arcadedb.grpc.ArcadeDbAdminService.SaveGroup:output_type -> com.arcadedb.grpc.SaveGroupResponse
+	123, // 314: com.arcadedb.grpc.ArcadeDbAdminService.DeleteGroup:output_type -> com.arcadedb.grpc.DeleteGroupResponse
+	126, // 315: com.arcadedb.grpc.ArcadeDbAdminService.ListApiTokens:output_type -> com.arcadedb.grpc.ListApiTokensResponse
+	128, // 316: com.arcadedb.grpc.ArcadeDbAdminService.CreateApiToken:output_type -> com.arcadedb.grpc.CreateApiTokenResponse
+	134, // 317: com.arcadedb.grpc.ArcadeDbAdminService.DeleteApiToken:output_type -> com.arcadedb.grpc.DeleteApiTokenResponse
+	130, // 318: com.arcadedb.grpc.ArcadeDbAdminService.ExportSecurity:output_type -> com.arcadedb.grpc.ExportSecurityResponse
+	132, // 319: com.arcadedb.grpc.ArcadeDbAdminService.ImportSecurity:output_type -> com.arcadedb.grpc.ImportSecurityResponse
+	108, // 320: com.arcadedb.grpc.ArcadeDbAdminService.SetServerSetting:output_type -> com.arcadedb.grpc.SetServerSettingResponse
+	110, // 321: com.arcadedb.grpc.ArcadeDbAdminService.SetDatabaseSetting:output_type -> com.arcadedb.grpc.SetDatabaseSettingResponse
+	136, // 322: com.arcadedb.grpc.ArcadeDbAdminService.GetBackupConfig:output_type -> com.arcadedb.grpc.GetBackupConfigResponse
+	138, // 323: com.arcadedb.grpc.ArcadeDbAdminService.SetBackupConfig:output_type -> com.arcadedb.grpc.SetBackupConfigResponse
+	141, // 324: com.arcadedb.grpc.ArcadeDbAdminService.ListBackups:output_type -> com.arcadedb.grpc.ListBackupsResponse
+	143, // 325: com.arcadedb.grpc.ArcadeDbAdminService.TriggerBackup:output_type -> com.arcadedb.grpc.TriggerBackupResponse
+	145, // 326: com.arcadedb.grpc.ArcadeDbAdminService.DeleteBackup:output_type -> com.arcadedb.grpc.DeleteBackupResponse
+	152, // 327: com.arcadedb.grpc.ArcadeDbAdminService.ProfilerStart:output_type -> com.arcadedb.grpc.ProfilerStateResponse
+	153, // 328: com.arcadedb.grpc.ArcadeDbAdminService.ProfilerStop:output_type -> com.arcadedb.grpc.ProfilerDocumentResponse
+	152, // 329: com.arcadedb.grpc.ArcadeDbAdminService.ProfilerReset:output_type -> com.arcadedb.grpc.ProfilerStateResponse
+	153, // 330: com.arcadedb.grpc.ArcadeDbAdminService.ProfilerResults:output_type -> com.arcadedb.grpc.ProfilerDocumentResponse
+	155, // 331: com.arcadedb.grpc.ArcadeDbAdminService.ProfilerList:output_type -> com.arcadedb.grpc.ProfilerListResponse
+	153, // 332: com.arcadedb.grpc.ArcadeDbAdminService.ProfilerLoad:output_type -> com.arcadedb.grpc.ProfilerDocumentResponse
+	159, // 333: com.arcadedb.grpc.ArcadeDbAdminService.RestoreBackup:output_type -> com.arcadedb.grpc.RestoreProgress
+	159, // 334: com.arcadedb.grpc.ArcadeDbAdminService.RestoreDatabase:output_type -> com.arcadedb.grpc.RestoreProgress
+	160, // 335: com.arcadedb.grpc.ArcadeDbAdminService.ImportDatabase:output_type -> com.arcadedb.grpc.ImportProgress
+	162, // 336: com.arcadedb.grpc.ArcadeDbAdminService.GetServerEvents:output_type -> com.arcadedb.grpc.GetServerEventsResponse
+	164, // 337: com.arcadedb.grpc.ArcadeDbAdminService.Shutdown:output_type -> com.arcadedb.grpc.ShutdownResponse
+	166, // 338: com.arcadedb.grpc.ArcadeDbAdminService.DisconnectCluster:output_type -> com.arcadedb.grpc.DisconnectClusterResponse
+	168, // 339: com.arcadedb.grpc.ArcadeDbAdminService.ConnectCluster:output_type -> com.arcadedb.grpc.ConnectClusterResponse
+	170, // 340: com.arcadedb.grpc.ArcadeDbAdminService.AcceptDivergedDatabase:output_type -> com.arcadedb.grpc.AcceptDivergedDatabaseResponse
+	172, // 341: com.arcadedb.grpc.ArcadeDbAdminService.AcceptStaleSnapshot:output_type -> com.arcadedb.grpc.AcceptStaleSnapshotResponse
+	178, // 342: com.arcadedb.grpc.ArcadeDbAdminService.ListSessions:output_type -> com.arcadedb.grpc.ListSessionsResponse
+	180, // 343: com.arcadedb.grpc.ArcadeDbAdminService.Health:output_type -> com.arcadedb.grpc.HealthResponse
+	182, // 344: com.arcadedb.grpc.ArcadeDbAdminService.Ready:output_type -> com.arcadedb.grpc.ReadyResponse
+	276, // [276:345] is the sub-list for method output_type
+	207, // [207:276] is the sub-list for method input_type
+	207, // [207:207] is the sub-list for extension type_name
+	207, // [207:207] is the sub-list for extension extendee
+	0,   // [0:207] is the sub-list for field type_name
 }
 
 func init() { file_arcadedb_server_proto_init() }
@@ -13762,7 +14014,7 @@ func file_arcadedb_server_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_arcadedb_server_proto_rawDesc), len(file_arcadedb_server_proto_rawDesc)),
 			NumEnums:      8,
-			NumMessages:   191,
+			NumMessages:   195,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

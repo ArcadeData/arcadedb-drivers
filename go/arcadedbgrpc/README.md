@@ -489,7 +489,7 @@ out-of-range value comes back as a status error.
 
 ## The control plane: `RawAdmin`
 
-The contract's second service, `ArcadeDbAdminService`, is ArcadeDB's control plane: 46 RPCs for
+The contract's second service, `ArcadeDbAdminService`, is ArcadeDB's control plane: 48 RPCs for
 database lifecycle, users, groups, API tokens, server and database settings, backups, the profiler,
 cluster and shutdown operations, and the `Health` and `Ready` probes. `RawAdmin()` returns its
 generated client, built on the same connection as `Raw()`:
@@ -511,14 +511,14 @@ info, err := admin.GetServerInfo(ctx, &generated.GetServerInfoRequest{
 })
 ```
 
-No facade method wraps any of it, by design: 43 of the 46 are plain unary calls, and a wrapper would
+No facade method wraps any of it, by design: 45 of the 48 are plain unary calls, and a wrapper would
 be a renamed passthrough. `RestoreBackup`, `RestoreDatabase` and `ImportDatabase` are
 server-streaming (progress messages), and you drive them through the generated stream client
 yourself. `TestEveryRPCIsGenerated` holds the generated client to every RPC in the contract.
 
 ### Your auth option does not authenticate admin calls
 
-44 of the 46 RPCs authenticate from a `DatabaseCredentials` field **inside the request message**,
+46 of the 48 RPCs authenticate from a `DatabaseCredentials` field **inside the request message**,
 set per call as in the example above, not from connection metadata. That is a property of the
 contract, not of this client: `WithPasswordAuth` and `WithBearerToken` authenticate the **data
 plane** only. Their metadata is still attached to admin calls, and the server ignores it there.
@@ -546,7 +546,7 @@ Four things about it are deliberate:
 - **It is unconditional on auth.** The credentials at risk are in the request body, so the refusal
   is the same with a password, a token, or no auth option at all.
 - **`Health` and `Ready` are refused too**, although they carry no credentials. The guard protects
-  the client as a whole; carving two RPCs back out would mean wrapping the other 44. Probing health
+  the client as a whole; carving two RPCs back out would mean wrapping the other 46. Probing health
   over plaintext costs one `WithInsecure()`.
 - **It returns an error rather than refusing in `NewClient`**, so a plaintext client keeps working
   for the data plane; only asking for the admin client fails. (The Python client raises when its
@@ -554,9 +554,15 @@ Four things about it are deliberate:
 - **TLS passed only through `WithDialOptions` does not satisfy it**, because the guard cannot see
   it. Pass TLS through `WithTransportCredentials`.
 
-The server has a separate check of its own on one RPC: `CreateApiToken`, whose response carries a
-freshly minted token in cleartext, is refused with `FailedPrecondition` over a plaintext connection
-to a remote host. `WithInsecure` lifts this client's guard, not that one.
+The server has a separate check of its own on three RPCs, refused with `FailedPrecondition` over a
+plaintext connection to a remote host: `CreateApiToken`, whose response carries a freshly minted
+token in cleartext, and `ExportSecurity` and `ImportSecurity`, whose document carries every user's
+password hash and every API token's hash. `WithInsecure` lifts this client's guard, not that one.
+
+An `ImportSecurity` request is limited to 1 MiB decoded, and a larger one is refused with
+`ResourceExhausted`; import such a document over HTTP instead, through
+`POST /api/v1/server/security/import`. An import that stops partway is `Unavailable` and names what was
+applied; sending the same request again completes it.
 
 ## Errors: grpc-go status errors, not a package error type
 

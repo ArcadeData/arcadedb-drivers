@@ -5050,7 +5050,9 @@ Global___ImportSecurityRequest: _TypeAlias = ImportSecurityRequest  # noqa: Y015
 class ImportSecurityResponse(_message.Message):
     """How many of each were imported. An import that did not reach its end is UNAVAILABLE, naming what was applied: the same
     request completes it. When a node of the cluster has not proved it can read the first change, it is FAILED_PRECONDITION, as for
-    SaveGroup, and nothing was changed.
+    SaveGroup, and nothing was changed. A merge is FAILED_PRECONDITION too when the groups in force on the server hold, for a
+    database of the document, an entry that is not a JSON object: nothing was changed, the description names the databases,
+    and the same request fails again until the entry is corrected.
     """
 
     DESCRIPTOR: _descriptor.Descriptor
